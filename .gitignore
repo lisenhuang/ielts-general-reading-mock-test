@@ -1,0 +1,9 @@
+.DS_Store
+Thumbs.db
+*.log
+node_modules/
+.env
+.env.*
+!.env.example
+c19-1-my-loaded-data.json
+my-test-data*.json
