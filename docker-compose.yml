@@ -2,11 +2,12 @@ services:
   ielts-mock:
     container_name: ielts-mock
     build: .
+    env_file: .env
     ports:
       - "127.0.0.1:18893:3000"
     restart: unless-stopped
     healthcheck:
-      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/ || exit 1"]
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:3000/login || exit 1"]
       interval: 30s
       timeout: 5s
       start_period: 15s

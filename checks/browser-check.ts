@@ -6,12 +6,28 @@ async function main() {
   const baseURL = process.env.CHECK_BASE_URL;
   if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL)) throw new Error('Set CHECK_BASE_URL to an explicitly chosen loopback server URL.');
   const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'] });
+  try {
   const context = await browser.newContext({ viewport: { width: 1440, height: 1050 }, permissions: ['clipboard-read', 'clipboard-write'] });
+  const guest = await context.newPage();
+  await guest.goto(`${baseURL}/private/deep-link?test=1`);
+  await expect(guest).toHaveURL(/\/login\?next=/);
+  await expect(guest.getByLabel('Password')).toBeVisible();
+  await expect(guest.locator('.test-card')).toHaveCount(0);
+  expect((await context.request.get(`${baseURL}/api/private`)).status()).toBe(401);
+  await guest.getByLabel('Password').fill('incorrect-dummy-password');
+  await guest.getByRole('button', { name: 'Log in', exact: true }).click();
+  await expect(guest.locator('#login-error')).toHaveText('Login failed. Please try again.');
+  await guest.close();
+  const password = process.env.CHECK_SITE_PASSWORD;
+  if (!password) throw new Error('Set CHECK_SITE_PASSWORD to the password configured on the loopback test server.');
+  const login = await context.request.post(`${baseURL}/api/login`, { form: { password }, maxRedirects: 0 });
+  expect(login.status()).toBe(303);
+  expect(new URL(login.headers().location, baseURL).href).toBe(`${baseURL}/`);
   const page = await context.newPage();
   page.setDefaultTimeout(15000);
   const errors: string[] = [], requests: string[] = [];
   page.on('pageerror', e => errors.push(e.message));
-  page.on('request', req => { if (req.method() !== 'GET' || !req.url().startsWith(baseURL)) requests.push(`${req.method()} ${req.url()}`); });
+  page.on('request', req => { if ((req.method() !== 'GET' && new URL(req.url()).pathname !== '/api/logout') || !req.url().startsWith(baseURL)) requests.push(`${req.method()} ${req.url()}`); });
   const noLoader = async () => {
     expect(await page.locator('body').innerText()).not.toMatch(/json|loader|load your own|advanced/i);
     await expect(page.locator('input[type=file]')).toHaveCount(0);
@@ -31,7 +47,6 @@ async function main() {
   };
   const close = async () => page.getByRole('button', { name: 'Close dialog' }).click();
   await mkdir('.checks', { recursive: true });
-  try {
     await page.goto(baseURL);
     await expect(page.locator('.test-card')).toHaveCount(2); await noLoader();
     await page.screenshot({ path: '.checks/home-desktop.png', fullPage: true });
@@ -172,7 +187,7 @@ async function main() {
     const storage = await page.evaluate(() => ({ a: JSON.parse(localStorage.getItem('ielts-mock:history:practice-1')!), b: JSON.parse(localStorage.getItem('ielts-mock:history:practice-2')!) }));
     expect(storage.a).toHaveLength(2); expect(storage.a[0].revealed).toBe(true); expect(storage.a[1].revealed).toBe(false); expect(storage.b[0].timeUsed).toBe(3600);
     // Legacy imported content must not become playable, including after a new attempt is refreshed.
-    const recovery = await browser.newContext();
+    const recovery = await browser.newContext({ storageState: { cookies: await context.cookies(), origins: [] } });
     await recovery.addInitScript(content => {
       if (sessionStorage.getItem('seeded')) return; sessionStorage.setItem('seeded', 'yes');
       localStorage.setItem('ielts-mock:content:practice-1', JSON.stringify({ ...content, title: 'Retired import' }));
@@ -188,6 +203,10 @@ async function main() {
     await recoveryPage.reload(); await recoveryPage.getByRole('button', { name: 'Resume test' }).click();
     await expect(recoveryPage.locator('.passage-text')).toContainText('Harbour Community Centre');
     await recovery.close();
+    await page.getByRole('button', { name: 'Log out', exact: true }).click();
+    await expect(page).toHaveURL(`${baseURL}/login`);
+    await page.goto(baseURL);
+    await expect(page.getByLabel('Password')).toBeVisible();
     expect(errors).toEqual([]); expect(requests).toEqual([]);
     console.log('Browser checks passed: two built-in tests only; no loader UI; information/start; all six question types; navigation/review; independent scrolling; annotations/notes/clear; copy/paste; settings 20/23/27px; fullscreen; hide/help; autosave/resume; 10/5-minute warnings; live and reload expiry; scoring/reveal/history; mobile overflow; legacy recovery; no browser errors or upload requests.');
   } finally { await browser.close(); }

@@ -43,3 +43,5 @@
 @media(max-width:760px){.test-screen .question-nav{display:grid;grid-template-columns:repeat(20,minmax(26px,1fr))}.test-screen .question-nav button{width:100%}.test-screen .question-nav button.flagged{width:28px}.test-screen .test-identity strong>span{display:inline;margin-left:8px}.test-screen .test-identity small{font-size:10px}}
 
 @media(max-width:600px){.test-screen .question-nav{grid-template-columns:repeat(10,minmax(0,1fr));overflow:visible}.test-screen .question-nav button{min-width:0}.test-screen .question-nav button.flagged{width:28px;max-width:100%}}
+
+.login-shell{min-height:100vh;display:grid;place-items:center;padding:24px}.login-card{width:100%;max-width:420px;background:white;border:1px solid var(--border);border-radius:12px;padding:36px}.login-card h1{font-family:Georgia,serif;font-size:36px}.login-card form{display:grid;gap:14px}.login-card label{font-weight:700}.login-card form p{margin:0}

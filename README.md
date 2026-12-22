@@ -1,9 +1,9 @@
 # 📖 Reading Room
 
-Open the site, choose a test, read the information, and press **Start test**. Two complete original practice tests in IELTS General Training Reading format are included. They are independent practice material, not official tests.
+Log in with the shared site password, choose a test, read the information, and press **Start test**. Two complete original practice tests in IELTS General Training Reading format are included. They are independent practice material, not official tests.
 
 ```text
-Open site --> Choose test --> Instructions --> Start test (60 minutes)
+Log in --> Choose test --> Instructions --> Start test (60 minutes)
                                 |
                          Score out of 40
                           /           \
@@ -49,7 +49,7 @@ npm run build
 `npm run check` validates both embedded tests, article lengths, numbering, answer keys, alternatives, option membership and grading. `checks/browser-check.ts` checks the app against an explicitly chosen loopback server:
 
 ```sh
-CHECK_BASE_URL=http://127.0.0.1:3000 npx tsx checks/browser-check.ts
+CHECK_SITE_PASSWORD=your-local-test-password CHECK_BASE_URL=http://127.0.0.1:3000 npx tsx checks/browser-check.ts
 ```
 
 No database, external fonts, analytics or upload API is used. The interface is an independent approximation of an on-computer reading test.
@@ -63,3 +63,11 @@ docker compose up -d --build
 ```
 
 Compose exposes the app on `127.0.0.1:18893`; the existing tunnel serves `https://ielts.9l.nz`. Building and checking source does not deploy it.
+
+## Private access
+
+The site is private and uses password-only login, with no accounts or usernames. Set `SITE_PASSWORD` and a long random `SESSION_SECRET` in the server `.env` file; `.env.example` contains placeholders only. Compose loads `.env` at runtime. Missing settings disable login. Secrets are never needed for the build.
+
+To change the password, edit the server `.env` and recreate the container (`docker compose up -d --force-recreate`) so it restarts with the updated environment. Change `SESSION_SECRET` too to invalidate existing sessions; otherwise they expire after 30 days. Log out clears the session cookie without deleting local practice history.
+
+Login attempts are limited per IP in each server process (five attempts per 15 minutes, reset after success). The upstream proxy must replace forwarded IP headers. Limits reset on restart and are not shared between replicas.
