@@ -1,0 +1,158 @@
+import { chromium, expect } from '@playwright/test';
+import { template, type TestContent, type QuestionGroup } from '../lib/tests';
+import { mkdir } from 'node:fs/promises';
+async function main() {
+const baseURL = process.env.CHECK_BASE_URL;
+if (!baseURL || !/^http:\/\/127\.0\.0\.1:\d+$/.test(baseURL)) throw new Error('Set CHECK_BASE_URL to an explicitly chosen loopback server URL.');
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox'], downloadsPath: `${process.cwd()}/.checks/downloads` });
+const context = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+const page = await context.newPage();
+const errors: string[] = [];
+page.on('pageerror', error => errors.push(error.message));
+const requests: string[] = [];
+page.on('request', req => { if (req.method() !== 'GET' || !req.url().startsWith(baseURL)) requests.push(`${req.method()} ${req.url()}`); });
+await mkdir('.checks', { recursive: true });
+try {
+  await page.goto(baseURL);
+  await expect(page.getByRole('heading', { name: 'Your test library' })).toBeVisible();
+  await expect(page.locator('.test-card')).toHaveCount(2);
+  await expect(page.getByRole('button', { name: 'Start test' }).first()).toBeDisabled();
+  await page.screenshot({ path: '.checks/home-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Load content' }).first().click();
+  const downloadPromise = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Download template JSON' }).click();
+  const download = await downloadPromise;
+  await download.saveAs('.checks/template-download.json');
+  await page.getByLabel('Test content JSON').fill(JSON.stringify(template('c19-1')));
+  await page.getByRole('button', { name: 'Validate & load content' }).click();
+  await expect(page.locator('.error-box')).toContainText('must not be empty');
+  const content = template('c19-1') as TestContent;
+  content.title = 'c19-1';
+  for (const s of content.sections) {
+    s.title = s.id; s.passage = '⟦STRUCTURE⟧\n\n⟦STRUCTURE⟧';
+    for (const g of s.questionGroups) for (const q of g.questions) { q.prompt = '⟦FIELD⟧ {{answer}}'; q.answer = '⟦KEY⟧'; }
+  }
+  const qs = content.sections[0].questionGroups[0].questions;
+  const types = ['multiple-choice', 'true-false-not-given', 'yes-no-not-given', 'matching', 'completion', 'short-answer'] as const;
+  content.sections[0].questionGroups = qs.map((q, i): QuestionGroup => {
+    const type = types[i % 6];
+    if (type === 'multiple-choice' || type === 'matching') { q.options = ['⟦A⟧', '⟦B⟧']; q.answer = '⟦A⟧'; }
+    if (type === 'true-false-not-given') q.answer = 'TRUE';
+    if (type === 'yes-no-not-given') q.answer = 'YES';
+    return { instruction: '', type, options: ['⟦A⟧', '⟦B⟧'], questions: [q] };
+  });
+  await page.locator('input[type=file]').setInputFiles({ name: 'structural-check.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(content)) });
+  await page.getByRole('button', { name: 'Validate & load content' }).click();
+  await expect(page.getByRole('status')).toContainText('Content validated');
+  await page.getByRole('button', { name: 'Test library', exact: true }).click();
+  await page.getByRole('button', { name: 'Start test' }).first().click();
+  await page.getByRole('button', { name: 'Start Test' }).click();
+  await expect(page.getByRole('timer')).toContainText(/(60:00|59:5\d)/);
+  await page.locator('#question-1').getByRole('radio').first().check();
+  await page.getByRole('checkbox', { name: 'Review' }).check();
+  await page.locator('#question-2').getByRole('radio', { name: 'FALSE', exact: true }).check();
+  await page.locator('#question-3').getByRole('radio', { name: 'YES', exact: true }).check();
+  await page.getByLabel('Answer for question 4', { exact: true }).selectOption('⟦A⟧');
+  await page.getByLabel('Answer for question 5', { exact: true }).fill('  ⟦key⟧  ');
+  await page.getByLabel('Answer for question 6', { exact: true }).fill('⟦KEY⟧');
+  await page.locator('.passage-text').evaluate(el => { const r = document.createRange(); r.setStart(el.firstChild!, 0); r.setEnd(el.firstChild!, 11); window.getSelection()!.removeAllRanges(); window.getSelection()!.addRange(r); });
+  await page.getByRole('button', { name: 'Highlight', exact: true }).click();
+  await expect(page.locator('.passage-text mark')).toHaveCount(1);
+  await page.locator('.passage-text mark').click();
+  await page.getByRole('button', { name: 'Notes', exact: true }).click();
+  await page.getByLabel('Your note for the selected text').fill('⟦NOTE⟧');
+  await page.getByRole('button', { name: 'Save note' }).click();
+  await expect(page.locator('.passage-notes')).toContainText('⟦NOTE⟧');
+  await page.getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.getByLabel('Extra large', { exact: true }).check();
+  await page.getByLabel('Yellow on black', { exact: true }).check();
+  await expect(page.locator('.test-screen')).toHaveClass(/scheme-yellow text-extra/);
+  await page.getByLabel('Regular', { exact: true }).check();
+  await page.getByLabel('Black on white', { exact: true }).check();
+  await page.getByRole('button', { name: 'Close dialog' }).click();
+  const separator = page.getByRole('separator');
+  await separator.focus(); await page.keyboard.press('ArrowLeft');
+  await expect(separator).toHaveAttribute('aria-valuenow', '48');
+  const box = await separator.boundingBox();
+  if (box) { await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2); await page.mouse.down(); await page.mouse.move(800, box.y + box.height / 2); await page.mouse.up(); }
+  expect(Number(await separator.getAttribute('aria-valuenow'))).toBeGreaterThan(50);
+  if (await page.getByRole('button', { name: 'Full screen', exact: true }).count()) {
+    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
+    await expect(page.getByRole('button', { name: 'Exit full screen', exact: true })).toBeVisible();
+    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
+  }
+  await page.getByRole('button', { name: 'Hide', exact: true }).click();
+  await expect(page.getByRole('dialog', { name: 'Test hidden' })).toBeVisible();
+  await page.getByRole('button', { name: 'Resume test', exact: true }).click();
+  await page.getByRole('button', { name: 'Question 40, unanswered', exact: true }).click();
+  await expect(page.getByRole('tab', { name: /Part 3/ })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('button', { name: 'Question 1, answered, review', exact: true }).click();
+  await page.screenshot({ path: '.checks/test-desktop.png', fullPage: true });
+  const oldDeadline = await page.evaluate(() => JSON.parse(localStorage.getItem('ielts-mock:progress:c19-1')!).deadline);
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume test' }).click();
+  await page.getByRole('button', { name: 'Resume test' }).click();
+  await expect(page.locator('#question-1').getByRole('radio').first()).toBeChecked();
+  await expect(page.getByRole('checkbox', { name: 'Review' })).toBeChecked();
+  await expect(page.locator('.passage-notes')).toContainText('⟦NOTE⟧');
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ielts-mock:progress:c19-1')!).deadline)).toBe(oldDeadline);
+  await page.getByRole('button', { name: 'Submit test', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('34 unanswered questions');
+  await page.getByRole('dialog').getByRole('button', { name: 'Submit test', exact: true }).click();
+  await expect(page.getByRole('heading', { name: '5/40 correct' })).toBeVisible();
+  await expect(page.locator('.revealed')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reveal answers', exact: true }).click();
+  await expect(page.getByRole('dialog')).toContainText('affects retake comparison');
+  await page.getByRole('button', { name: 'Keep answers hidden' }).click();
+  await expect(page.locator('.revealed')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Reveal answers', exact: true }).click();
+  await page.getByRole('button', { name: 'Yes, reveal answers' }).click();
+  await expect(page.getByText('No explanation loaded for this question yet', { exact: true })).toHaveCount(40);
+  await page.getByRole('button', { name: 'Take again' }).click();
+  await page.getByRole('button', { name: 'Start Test' }).click();
+  await expect(page.locator('#question-1').getByRole('radio').first()).not.toBeChecked();
+  // Expiration recovery after a browser reload, without waiting a real hour.
+  await page.evaluate(() => { const k = 'ielts-mock:progress:c19-1'; const p = JSON.parse(localStorage.getItem(k)!); p.startedAt = Date.now() - 3600001; p.deadline = Date.now() - 1; localStorage.setItem(k, JSON.stringify(p)); });
+  await page.reload();
+  await expect(page.getByRole('heading', { name: '0/40 correct' })).toBeVisible();
+  await page.getByRole('button', { name: 'View history', exact: true }).click();
+  await expect(page.locator('tbody tr')).toHaveCount(2);
+  await expect(page.locator('.stats-row')).toContainText('-5');
+  const storage = await page.evaluate(() => ({ a: JSON.parse(localStorage.getItem('ielts-mock:history:c19-1')!), b: localStorage.getItem('ielts-mock:history:c19-2') }));
+  expect(storage.a[0].revealed).toBe(true); expect(storage.a[1].revealed).toBe(false); expect(storage.a[1].timeUsed).toBe(3600); expect(storage.b).toBe(null);
+  await page.screenshot({ path: '.checks/history-desktop.png', fullPage: true });
+  await page.getByRole('button', { name: 'Test library', exact: true }).click();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.screenshot({ path: '.checks/home-mobile.png', fullPage: true });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.setViewportSize({ width: 1440, height: 1050 });
+  await page.getByRole('button', { name: 'Load content' }).click();
+  const second = { ...content, id: 'c19-2', title: 'c19-2' };
+  await page.getByLabel('Test content JSON').fill(JSON.stringify(second));
+  await page.getByRole('button', { name: 'Validate & load content' }).click();
+  await expect(page.getByRole('status')).toContainText('Content validated');
+  const exported = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export loaded content' }).click();
+  expect((await exported).suggestedFilename()).toBe('c19-2.json');
+  await page.getByRole('button', { name: 'Test library', exact: true }).click();
+  await page.getByRole('button', { name: 'Start test' }).nth(1).click();
+  await page.getByRole('button', { name: 'Start Test' }).click();
+  await page.evaluate(() => { const k = 'ielts-mock:progress:c19-2'; const p = JSON.parse(localStorage.getItem(k)!); p.startedAt = Date.now() - 3597000; p.deadline = Date.now() + 3000; localStorage.setItem(k, JSON.stringify(p)); });
+  await page.reload();
+  await page.getByRole('button', { name: 'Resume test' }).click();
+  await page.getByRole('button', { name: 'Resume test' }).click();
+  await expect(page.locator('.timer')).toHaveClass(/timer-urgent/);
+  await expect(page.getByRole('heading', { name: '0\/40 correct' })).toBeVisible({ timeout: 6000 });
+  await page.getByRole('button', { name: 'Test library', exact: true }).click();
+  await page.getByRole('button', { name: 'Manage content' }).nth(1).click();
+  await page.getByRole('button', { name: 'Clear loaded content' }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await expect(page.getByText('Content is not loaded yet.', { exact: false }).first()).toBeVisible();
+  expect(await page.evaluate(() => localStorage.getItem('ielts-mock:content:c19-2'))).toBe(null);
+  expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ielts-mock:history:c19-2')!).length)).toBe(1);
+  expect(errors).toEqual([]); expect(requests).toEqual([]);
+  console.log('Browser checks passed: loading, all 6 input types, notes/highlights, settings, hide, navigation, refresh, scoring, reveal confirmation, retake, expiration, history isolation, mobile layout, no upload requests or browser errors.');
+} finally { await browser.close(); }
+
+}
+main().catch(error => { console.error(error); process.exitCode = 1; });
