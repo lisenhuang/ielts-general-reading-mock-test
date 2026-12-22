@@ -1,124 +1,65 @@
 # 📖 Reading Room
 
-A browser-only IELTS General Training Reading practice app. **C19-1 and C19-2 only.**
-
-🌐 Live: **https://ielts.9l.nz** — Next.js in Docker on the owner's server, routed via Cloudflare Tunnel.
-
-No Cambridge/IELTS passages, questions, answers or logos are included. No substitute test material is supplied. This independent app is not affiliated with Cambridge or IELTS.
-
-## 🧭 How it works
+Open the site, choose a test, read the information, and press **Start test**. Two complete original practice tests in IELTS General Training Reading format are included. They are independent practice material, not official tests.
 
 ```text
-Your own JSON ──→ validation ──→ browser localStorage
-                                     │
-                            60-minute reading test
-                                     │
-                           score → history → retake
+Open site --> Choose test --> Instructions --> Start test (60 minutes)
+                                |
+                         Score out of 40
+                          /           \
+                    History        Reveal + confirm
+                       |
+                     Retake
 ```
 
-| Feature | Behaviour |
-| --- | --- |
-| Test library | Cambridge IELTS 19 — General Training Reading — Test 1 (C19-1) and Test 2 (C19-2). Both are General Training, not Academic. More tests will be listed only when the owner asks. Registry: `lib/tests.ts` |
-| Content | Local file or pasted JSON; never uploaded |
-| Practice | 3 sections, 40 questions, 60 minutes |
-| Results | Score and right/wrong status first; answers stay hidden |
-| Retakes | Unlimited; separate history for each test |
+| Test | Part 1: everyday life | Part 2: work | Part 3: longer article |
+| --- | --- | --- | --- |
+| General Training Reading — Practice Test 1 | Repair morning, library loans, shuttle | Museum recruitment and deliveries | The quiet value of a public seat |
+| General Training Reading — Practice Test 2 | Swimming pool, garden plots, walking group | Nursery induction and dispatch | Every drop tells part of a story |
 
-## 🚀 Run locally
+Each test has **3 sections, 40 questions and 60 minutes**, with multiple choice, matching, true/false/not given, yes/no/not given, completion and short answers. Typed answers include word limits and accepted alternatives. All 80 questions have explanations.
+
+## 🖥️ Practice and history
+
+The computer-test-style player includes split reading/answer panes, highlighting, notes, full screen where supported, Hide, Settings, Help, Part tabs, questions 1–40 and review flags. The timer continues while hidden or away; expired attempts submit on return. Refresh and Resume preserve your work.
+
+Results initially show only the score and right/wrong status, with incorrect questions red. **Reveal answers** requires confirmation before displaying answers and explanations. Retakes are unlimited.
+
+History is saved in this browser’s localStorage, separately for `practice-1` and `practice-2`, using the existing `ielts-mock:history:<id>` key pattern. It includes date, score, best score, changes from the previous and first attempts, and reveal status. Retired test history keys are left untouched. Browser data does not sync across devices; clearing site data removes history. If storage is unavailable, practice still starts with a warning that changes may not persist.
+
+## Exam interface
+
+The information screen explains the test before **Start test** begins the timer. The exam uses a dark header, boxed countdown, independently scrolling passage and question panes, instruction banners, Part tabs and all 40 question buttons. Review flags make buttons circular; Previous/Next crosses parts. Settings offers Regular (20px), Large (23px), Extra Large (27px), and three contrast schemes. Full screen, Hide/Resume, question-type Help, right-click highlights/notes and native copy/paste are available.
+
+Only the two embedded original tests can be started. Retired imported material is ignored, and attempts tied to it are not resumed. Completed history remains available. Answer keys are included in the browser bundle; hiding them is a practice feature.
+
+The interface follows [IDP’s official computer-test guidance](https://ielts.idp.com/prepare/article-how-computer-delivered-ielts-works) and the supplied frame descriptions. A complete versioned 2026 visual specification was not available to verify exact dimensions, colours, spacing or regional variants. No IELTS or Cambridge logos or artwork are used. Results intentionally retain score-first feedback and confirmed answer/explanation reveal.
+
+## ✅ Development and checks
 
 Requires Node.js 22 and npm.
 
 ```sh
-npm install
+npm ci
 npm run dev
-# Production verification
 npm run check
 npm run build
-npm start
 ```
 
-`dev` binds to loopback. `start` uses port 3000 by default. No database, backend API, remote fonts, analytics or CDNs are used by the app.
+`npm run check` validates both embedded tests, article lengths, numbering, answer keys, alternatives, option membership and grading. `checks/browser-check.ts` checks the app against an explicitly chosen loopback server:
 
-## 📥 Load your own content
-
-1. Open C19-1 or C19-2 → **Load content** → **Download template JSON**.
-2. Prepare the JSON from the owner's own copy, filling the empty fields. The template is deliberately incomplete and will not validate until filled.
-3. Choose the JSON file or paste it, then **Validate & load content**.
-4. Export or clear content from **Manage content**. Replacing/clearing content discards the in-progress attempt after confirmation; completed history is preserved.
-
-The loader requires exactly 3 sections and exactly 40 questions numbered 1–40 in order. Every question needs a non-empty prompt and answer, and every section needs a non-empty passage. JSON files are limited to 5 MB. Section question counts can differ; the blank template uses 14/13/13 only as a structural starting point. Split or combine question groups to match your own material.
-
-## 🧩 JSON format
-
-```text
-{
-  id, title,
-  sections: [{
-    id, title, instructions, passageTitle, passage,
-    questionGroups: [{
-      instruction, type, options?,
-      questions: [{
-        number, prompt, options?, answer,
-        alternatives?, explanation?, evidence?
-      }]
-    }]
-  }]
-}
+```sh
+CHECK_BASE_URL=http://127.0.0.1:3000 npx tsx checks/browser-check.ts
 ```
 
-- `id`: `c19-1` or `c19-2`, matching the selected slot. Section ids must be unique.
-- Text fields are strings. `number` is an integer. `options` and `alternatives` are arrays of non-empty strings. Optional fields may be omitted.
-- `passage`: plain text with paragraphs separated by blank lines (`\n\n`). HTML is rendered as text, never executed.
-- `type`: `multiple-choice`, `true-false-not-given`, `yes-no-not-given`, `matching`, `completion`, or `short-answer`.
-- Multiple choice: question-level `options` (at least two). Matching: group-level shared `options`. Put the **complete option string** in `answer`, not just its letter unless the option itself is a letter.
-- True/false choices are `TRUE`, `FALSE`, `NOT GIVEN`; yes/no choices are `YES`, `NO`, `NOT GIVEN`.
-- Completion: use `{{answer}}` or 3+ underscores for one inline input, or the input appears after the prompt. Each question represents one answer field. Short answers use an input after the prompt.
-- Checking ignores case and leading/trailing/repeated whitespace, and accepts `alternatives`. Other spelling/punctuation differences require an explicit alternative.
-- `explanation` and `evidence` are optional. Missing explanations show **“No explanation loaded for this question yet”**. The app never creates explanations.
+No database, external fonts, analytics or upload API is used. The interface is an independent approximation of an on-computer reading test.
 
-The downloadable template contains all 40 numbered entries with empty content strings. It is generated by `template()` in `lib/tests.ts`, so no real test content is committed.
+## 🐳 Docker deployment
 
-## 🖥️ During the test
-
-Read and answer in independently scrolling panels; drag the divider or focus it and use arrow keys. Navigate with Part tabs, question numbers, or Previous/Next. Answered buttons have a line above the number; Review circles a number.
-
-Select passage text to highlight or add a note using the floating toolbar or right-click. Click a highlight to reopen its tools. Notes can be edited or removed. Clear all removes annotations from all parts after confirmation.
-
-Settings immediately change text size and colours. Full screen appears when the browser supports it. Hide covers the test; **the timer continues**. Red warnings appear at 10 and 5 minutes, with brief flashing (disabled for reduced-motion preferences). Zero submits automatically. If the browser is closed/suspended, submission is reconciled when the app next opens, using the saved deadline.
-
-## 💾 History & retakes
-
-All data belongs to the current browser/origin, with keys such as:
-
-```text
-ielts-mock:content:c19-1
-ielts-mock:progress:c19-1
-ielts-mock:history:c19-1
-ielts-mock:settings:display
-```
-
-C19-2 has separate content, progress and history keys. Refreshing preserves answers, review flags, highlights, notes and the deadline. Storage failures show a warning. Clearing browser site data removes records; changing device, browser, protocol or domain does not transfer them. Export loaded JSON to keep your own copy.
-
-Each completed attempt stores its number, completion time, score/40, seconds used, individual right/wrong results, user's answers, a snapshot of its answer key and explanations, and whether answers were revealed. Replacing content does not change old results. Clearing loaded content does not remove the snapshots in completed history; clear this site's browser storage to remove everything.
-
-**Reveal answers** requires a separate click and explicit confirmation. Revealing marks the attempt in history and can affect later retake comparisons. History includes a score chart, best score, change from the previous attempt, and change from the first attempt. No band scores are estimated. Hidden answers are a practice feature, not a security boundary: the owner-provided answer key remains accessible in local browser storage.
-
-## 🐳 Docker
-
-The multi-stage Node 22 Alpine image uses Next.js standalone output and runs as a non-root user.
+The Node 22 Alpine image uses Next.js standalone output, a non-root user and a healthcheck. The operator can deploy after review:
 
 ```sh
 docker compose up -d --build
-# Or, without Compose:
-docker build -t ielts-mock .
-docker run -d --name ielts-mock --restart unless-stopped \
-  -p 127.0.0.1:18893:3000 ielts-mock
 ```
 
-Both configurations use a `wget` healthcheck. The live site is routed via Cloudflare Tunnel. No Docker command or publication is required to build/check the source.
-
-## ✅ Checks & interface references
-
-`npm run check` runs validation and grading checks using structural sentinel strings, not reading material. `checks/browser-check.ts` exercises the browser workflow against an explicitly supplied loopback `CHECK_BASE_URL` with Playwright; it does not start a server. Browser screenshots and downloads are ignored by Git.
-
-The interface follows the requested on-computer layout and publicly documented controls; it is an independent approximation, not an official or guaranteed pixel-identical reproduction. Reference: [British Council computer test guide](https://takeielts.britishcouncil.org/what-is-ielts/how-it-works/test-modes/ielts-on-computer) and [IDP familiarisation overview](https://ielts.idp.com/about/ielts-familiarisation-tests). Framework: [Next.js installation documentation](https://nextjs.org/docs/app/getting-started/installation).
+Compose exposes the app on `127.0.0.1:18893`; the existing tunnel serves `https://ielts.9l.nz`. Building and checking source does not deploy it.

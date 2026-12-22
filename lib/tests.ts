@@ -1,7 +1,9 @@
-/** Add slots only at the owner's request. No test content belongs in this file. */
+import practice1 from './tests/practice-1.json';
+import practice2 from './tests/practice-2.json';
+
 export const TESTS = [
-  { id: 'c19-1', label: 'C19-1', title: 'Cambridge IELTS 19 — General Training Reading — Test 1 (C19-1)' },
-  { id: 'c19-2', label: 'C19-2', title: 'Cambridge IELTS 19 — General Training Reading — Test 2 (C19-2)' },
+  { id: 'practice-1', label: 'Practice Test 1', title: 'General Training Reading — Practice Test 1', topics: 'Community services · Museum work · Public seating' },
+  { id: 'practice-2', label: 'Practice Test 2', title: 'General Training Reading — Practice Test 2', topics: 'Local activities · Nursery work · Rainfall records' },
 ] as const;
 export type TestId = typeof TESTS[number]['id'];
 export const TYPES = ['multiple-choice', 'true-false-not-given', 'yes-no-not-given', 'matching', 'completion', 'short-answer'] as const;
@@ -10,6 +12,7 @@ export interface Question { number: number; prompt: string; options?: string[]; 
 export interface QuestionGroup { instruction: string; type: QuestionType; options?: string[]; questions: Question[] }
 export interface Section { id: string; title: string; instructions: string; passageTitle: string; passage: string; questionGroups: QuestionGroup[] }
 export interface TestContent { id: TestId; title: string; sections: Section[] }
+export const BUILT_IN_TESTS: Record<TestId, TestContent> = { 'practice-1': practice1 as TestContent, 'practice-2': practice2 as TestContent };
 export const normalize = (value: string) => value.trim().replace(/\s+/g, ' ').toLocaleLowerCase('en');
 export function isCorrect(question: Question, answer: string) {
   return !!normalize(answer) && [question.answer, ...(question.alternatives ?? [])].some(a => normalize(a) === normalize(answer));
@@ -65,6 +68,8 @@ export function validateContent(input: unknown, id: TestId): { content?: TestCon
         numbers.push(Number(question.number));
         const item: Question = { number: Number(question.number), prompt: string(question.prompt, `${qp} prompt`, true), answer: string(question.answer, `${qp} answer`, true), options: strings(question.options, `${qp} options`), alternatives: strings(question.alternatives, `${qp} alternatives`) };
         for (const key of ['explanation', 'evidence'] as const) if (question[key] !== undefined) item[key] = string(question[key], `${qp} ${key}`);
+        if (!item.explanation?.trim()) errors.push(`${qp} needs an explanation.`);
+        if (['completion', 'short-answer'].includes(output.type) && !Array.isArray(question.alternatives)) errors.push(`${qp} typed answers need an alternatives array (which may be empty).`);
         if (output.type === 'multiple-choice' && (item.options?.length ?? 0) < 2) errors.push(`${qp} needs at least two options.`);
         if (['multiple-choice', 'matching', 'true-false-not-given', 'yes-no-not-given'].includes(output.type) && item.answer && !choices(output, item).some(c => normalize(c) === normalize(item.answer))) errors.push(`${qp} answer must match one of its options (use the complete option string).`);
         return item;

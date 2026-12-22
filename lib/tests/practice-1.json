@@ -1,0 +1,462 @@
+{
+  "id": "practice-1",
+  "title": "General Training Reading — Practice Test 1",
+  "sections": [
+    {
+      "id": "part-1",
+      "title": "Part 1",
+      "instructions": "Read the texts and answer questions 1–14.",
+      "passageTitle": "Getting around the neighbourhood",
+      "passage": "A — Harbour Community Centre: Saturday repair morning\nBring a damaged household item to our repair morning on the first Saturday of each month, 9 am–noon. Volunteers can help with clothing, small wooden objects and bicycles. We cannot accept electrical appliances. Entry is free, but replacement parts must be paid for. Book a 30-minute appointment by telephone; walk-in visitors may watch but cannot have items repaired. Bring only one item per appointment. Children under twelve must stay with an adult. Tea is available for a gold-coin donation. There is no car park at the centre; bicycle racks stand beside the front door.\n\nB — Riverside Library: borrow more than books\nOur Library of Things lends tools and leisure equipment to members aged eighteen or over. Membership is free for district residents who show proof of address. Borrow up to two objects for seven days. Unlike books, these objects cannot be renewed. Reserve online and collect from the service desk after 2 pm on the next working day. Return objects to the same desk, not through the outdoor returns slot. Staff check each object with you when you collect and return it. A missing accessory must be replaced at the borrower’s expense. The collection includes tents, sewing machines and binoculars. On Thursdays a volunteer demonstrates selected objects from 5 to 6 pm; booking is unnecessary.\n\nC — Estuary shuttle: weekend trial\nFor six weekends from 3 May, a free minibus links the railway station, market and estuary reserve. It leaves the station at 9:00, 10:30, 12:00 and 13:30. Journeys to the reserve take 25 minutes, including a five-minute stop at the market. Return services leave the reserve at 9:40, 11:10, 12:40 and 14:10. The last return reaches the station at 14:35. Seats cannot be reserved. Folding pushchairs are welcome, but bicycles cannot be carried. Dogs are permitted only if they are assistance dogs. If strong winds close the reserve, the shuttle still runs between the station and market. Check the station noticeboard for service changes before travelling.",
+      "questionGroups": [
+        {
+          "type": "true-false-not-given",
+          "instruction": "Do the statements agree with the information in the text? Choose TRUE if they agree, FALSE if they contradict it, or NOT GIVEN if there is no information. Use text A.",
+          "questions": [
+            {
+              "number": 1,
+              "prompt": "Visitors must pay an admission fee at the repair morning.",
+              "answer": "FALSE",
+              "explanation": "Text A says entry is free; only replacement parts must be paid for.",
+              "evidence": "Text A says entry is free; only replacement parts must be paid for."
+            },
+            {
+              "number": 2,
+              "prompt": "A visitor without an appointment may watch repairs.",
+              "answer": "TRUE",
+              "explanation": "Text A explicitly allows walk-in visitors to watch.",
+              "evidence": "Text A explicitly allows walk-in visitors to watch."
+            },
+            {
+              "number": 3,
+              "prompt": "Every repair volunteer has a professional qualification.",
+              "answer": "NOT GIVEN",
+              "explanation": "Text A describes what volunteers repair but says nothing about their qualifications.",
+              "evidence": "Text A describes what volunteers repair but says nothing about their qualifications."
+            },
+            {
+              "number": 4,
+              "prompt": "A ten-year-old may attend without an adult.",
+              "answer": "FALSE",
+              "explanation": "Text A requires children under twelve to stay with an adult.",
+              "evidence": "Text A requires children under twelve to stay with an adult."
+            }
+          ]
+        },
+        {
+          "type": "completion",
+          "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER from the text for each answer. Use text B.",
+          "questions": [
+            {
+              "number": 5,
+              "prompt": "To join free of charge, residents must show proof of {{answer}}.",
+              "answer": "address",
+              "explanation": "Text B requires proof of address.",
+              "evidence": "Text B requires proof of address.",
+              "alternatives": []
+            },
+            {
+              "number": 6,
+              "prompt": "The maximum number of objects a member can borrow is {{answer}}.",
+              "answer": "two",
+              "explanation": "Text B says borrow up to two objects.",
+              "evidence": "Text B says borrow up to two objects.",
+              "alternatives": [
+                "2"
+              ]
+            },
+            {
+              "number": 7,
+              "prompt": "Objects must be returned to the {{answer}}.",
+              "answer": "service desk",
+              "explanation": "Text B says collect from the service desk and return to the same desk.",
+              "evidence": "Text B says collect from the service desk and return to the same desk.",
+              "alternatives": []
+            },
+            {
+              "number": 8,
+              "prompt": "The volunteer demonstrations take place on {{answer}}.",
+              "answer": "Thursdays",
+              "explanation": "Text B places demonstrations on Thursdays.",
+              "evidence": "Text B places demonstrations on Thursdays.",
+              "alternatives": [
+                "Thursday"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "matching",
+          "instruction": "Which text, A, B or C, contains the following information? You may use each letter more than once.",
+          "questions": [
+            {
+              "number": 9,
+              "prompt": "A service continues on a shorter route in certain weather.",
+              "answer": "C",
+              "explanation": "Text C says the shuttle still runs between station and market if strong winds close the reserve.",
+              "evidence": "Text C says the shuttle still runs between station and market if strong winds close the reserve."
+            },
+            {
+              "number": 10,
+              "prompt": "Some equipment is available for a week but cannot be kept longer by renewal.",
+              "answer": "B",
+              "explanation": "Text B gives a seven-day loan and says objects cannot be renewed.",
+              "evidence": "Text B gives a seven-day loan and says objects cannot be renewed."
+            },
+            {
+              "number": 11,
+              "prompt": "Visitors may need to pay for materials used in fixing an object.",
+              "answer": "A",
+              "explanation": "Text A says replacement parts must be paid for.",
+              "evidence": "Text A says replacement parts must be paid for."
+            }
+          ],
+          "options": [
+            "A",
+            "B",
+            "C"
+          ]
+        },
+        {
+          "type": "multiple-choice",
+          "instruction": "Choose the correct answer, A, B or C. Use text C.",
+          "questions": [
+            {
+              "number": 12,
+              "prompt": "What is included in the 25-minute outward journey?",
+              "answer": "B — A stop at the market",
+              "explanation": "Text C says the journey includes a five-minute stop at the market.",
+              "evidence": "Text C says the journey includes a five-minute stop at the market.",
+              "options": [
+                "A — A walk around the reserve",
+                "B — A stop at the market",
+                "C — A change of vehicle"
+              ]
+            },
+            {
+              "number": 13,
+              "prompt": "Who may bring a dog on the shuttle?",
+              "answer": "C — A passenger with an assistance dog",
+              "explanation": "Text C allows dogs only if they are assistance dogs.",
+              "evidence": "Text C allows dogs only if they are assistance dogs.",
+              "options": [
+                "A — Any passenger with a small dog",
+                "B — Anyone travelling after noon",
+                "C — A passenger with an assistance dog"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "short-answer",
+          "instruction": "Answer using NO MORE THAN TWO WORDS AND/OR A NUMBER from text C.",
+          "questions": [
+            {
+              "number": 14,
+              "prompt": "At what time does the final return service reach the station?",
+              "answer": "14:35",
+              "explanation": "Text C states that the last return reaches the station at 14:35.",
+              "evidence": "Text C states that the last return reaches the station at 14:35.",
+              "alternatives": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-2",
+      "title": "Part 2",
+      "instructions": "Read the texts and answer questions 15–27.",
+      "passageTitle": "Working at Coast Museum",
+      "passage": "A — Vacancy: visitor services assistant, Coast Museum\nWe seek a visitor services assistant for a fixed-term contract from October to March. The role is 24 hours each week, worked over four days, including every Saturday. Duties include selling tickets, explaining the daily programme and checking that galleries are ready before opening. You will not be expected to lead guided tours. Experience dealing with the public is essential; previous museum employment is not. Applicants must be comfortable using a basic spreadsheet. Knowledge of another language is welcome but not required.\n\nSend a CV and a covering letter to the recruitment team by 18 August. In your letter, describe a time you solved a problem for a customer. Shortlisted candidates attend an interview and a short role-play with an unhappy visitor. The role-play assesses communication, not knowledge of the collection. Successful applicants receive paid training before their first public shift. Staff must arrange their own transport because the museum closes after the last local bus has departed. A uniform shirt is provided; staff supply plain black trousers and enclosed shoes.\n\nB — Coast Museum: deliveries and storeroom procedure\nAll deliveries must enter through the loading door on the west side, even when the main entrance is quiet. The duty supervisor must be present before the driver begins unloading. Compare the number of packages with the delivery note before signing. If the number differs, write the actual number on the note and ask the driver to initial the change. Do not refuse an entire delivery simply because one package is missing.\n\nInspect the outside of each package. Photograph visible damage before opening a package and email the photograph to the duty supervisor. Do not open a package marked FRAGILE until a collections officer is available. Move all other packages to the temporary holding area. Corridors and fire exits must remain clear, including during busy periods.\n\nUse a trolley for any package above ten kilograms. The trolley may carry a maximum of thirty kilograms. If a load is heavier, divide it where possible; otherwise ask the supervisor to arrange specialist handling. Staff must never attempt to lift a heavy package together as an alternative to the trolley rule. Report damaged wheels immediately and attach a red tag to the trolley so nobody else uses it. Only the maintenance team may remove this tag after completing repairs. At the end of each shift, record outstanding deliveries in the handover book, giving the location of any packages awaiting inspection.",
+      "questionGroups": [
+        {
+          "type": "true-false-not-given",
+          "instruction": "Do the statements agree with the information in the text? Choose TRUE if they agree, FALSE if they contradict it, or NOT GIVEN if there is no information. Use text A.",
+          "questions": [
+            {
+              "number": 15,
+              "prompt": "The assistant will work every Saturday.",
+              "answer": "TRUE",
+              "explanation": "Text A specifies four days each week, including every Saturday.",
+              "evidence": "Text A specifies four days each week, including every Saturday."
+            },
+            {
+              "number": 16,
+              "prompt": "Applicants must have worked in a museum before.",
+              "answer": "FALSE",
+              "explanation": "Text A says previous museum employment is not required.",
+              "evidence": "Text A says previous museum employment is not required."
+            },
+            {
+              "number": 17,
+              "prompt": "The museum pays staff travel expenses.",
+              "answer": "NOT GIVEN",
+              "explanation": "Arranging transport is the employee’s responsibility, but payment of travel expenses is not discussed.",
+              "evidence": "Arranging transport is the employee’s responsibility, but payment of travel expenses is not discussed."
+            },
+            {
+              "number": 18,
+              "prompt": "The role-play tests candidates’ knowledge of the collection.",
+              "answer": "FALSE",
+              "explanation": "Text A says it assesses communication, not collection knowledge.",
+              "evidence": "Text A says it assesses communication, not collection knowledge."
+            }
+          ]
+        },
+        {
+          "type": "completion",
+          "instruction": "Complete the notes. Write NO MORE THAN TWO WORDS AND/OR A NUMBER from the text for each answer. Use text A.",
+          "questions": [
+            {
+              "number": 19,
+              "prompt": "Candidates must submit a CV and a {{answer}}.",
+              "answer": "covering letter",
+              "explanation": "Text A requests a CV and a covering letter.",
+              "evidence": "Text A requests a CV and a covering letter.",
+              "alternatives": []
+            },
+            {
+              "number": 20,
+              "prompt": "Applications must arrive by {{answer}}.",
+              "answer": "18 August",
+              "explanation": "Text A gives the deadline as 18 August.",
+              "evidence": "Text A gives the deadline as 18 August.",
+              "alternatives": [
+                "August 18"
+              ]
+            },
+            {
+              "number": 21,
+              "prompt": "The museum supplies a {{answer}} as part of the uniform.",
+              "answer": "shirt",
+              "explanation": "Text A says a uniform shirt is provided.",
+              "evidence": "Text A says a uniform shirt is provided.",
+              "alternatives": [
+                "uniform shirt"
+              ]
+            }
+          ]
+        },
+        {
+          "type": "short-answer",
+          "instruction": "Answer the questions. Write NO MORE THAN TWO WORDS from the text for each answer. Use text B.",
+          "questions": [
+            {
+              "number": 22,
+              "prompt": "Who must be present before unloading starts?",
+              "answer": "duty supervisor",
+              "explanation": "Text B requires the duty supervisor to be present.",
+              "evidence": "Text B requires the duty supervisor to be present.",
+              "alternatives": []
+            },
+            {
+              "number": 23,
+              "prompt": "What should staff attach to a trolley with damaged wheels?",
+              "answer": "red tag",
+              "explanation": "Text B instructs staff to attach a red tag.",
+              "evidence": "Text B instructs staff to attach a red tag.",
+              "alternatives": []
+            },
+            {
+              "number": 24,
+              "prompt": "Where should staff record deliveries still outstanding at the end of a shift?",
+              "answer": "handover book",
+              "explanation": "Text B specifies the handover book.",
+              "evidence": "Text B specifies the handover book.",
+              "alternatives": []
+            }
+          ]
+        },
+        {
+          "type": "multiple-choice",
+          "instruction": "Choose the correct answer, A, B or C. Use text B.",
+          "questions": [
+            {
+              "number": 25,
+              "prompt": "What should staff do if fewer packages arrive than the note lists?",
+              "answer": "B — Correct the number and obtain the driver’s initials",
+              "explanation": "Text B requires the actual number on the note and the driver’s initials.",
+              "evidence": "Text B requires the actual number on the note and the driver’s initials.",
+              "options": [
+                "A — Refuse all packages",
+                "B — Correct the number and obtain the driver’s initials",
+                "C — Sign without changing the note"
+              ]
+            },
+            {
+              "number": 26,
+              "prompt": "When may a package labelled FRAGILE be opened?",
+              "answer": "A — When a collections officer is available",
+              "explanation": "Text B prohibits opening it until a collections officer is available.",
+              "evidence": "Text B prohibits opening it until a collections officer is available.",
+              "options": [
+                "A — When a collections officer is available",
+                "B — As soon as it is photographed",
+                "C — Only at the end of a shift"
+              ]
+            },
+            {
+              "number": 27,
+              "prompt": "What is the rule for a package weighing twelve kilograms?",
+              "answer": "C — It must be moved using a trolley",
+              "explanation": "Text B requires a trolley above ten kilograms and forbids a shared lift as an alternative.",
+              "evidence": "Text B requires a trolley above ten kilograms and forbids a shared lift as an alternative.",
+              "options": [
+                "A — Two staff may carry it instead of using equipment",
+                "B — It must always be divided",
+                "C — It must be moved using a trolley"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "part-3",
+      "title": "Part 3",
+      "instructions": "Read the texts and answer questions 28–40.",
+      "passageTitle": "The quiet value of a public seat",
+      "passage": "The quiet value of a public seat\n\nA\nWhen a coastal town replaced its old bus shelter, the new design won praise for its neat glass roof. Yet within weeks, passengers began waiting outside the bakery across the road. The shelter’s narrow metal rail, intended for leaning, offered little comfort to people carrying shopping or recovering from illness. A plain wooden bench was eventually added, and passengers returned. The incident illustrates something easily overlooked in discussions about attractive streets: a place can look complete while failing to accommodate the ordinary act of sitting down. Public seating deserves to be treated as essential infrastructure, rather than a decorative extra left until the end of a project.\n\nB\nTransport planners often measure a journey in minutes and metres. For a person who needs frequent rests, however, the distance between seats may matter more than the distance to the destination. In one neighbourhood walking project, participants were asked to mark places where they would pause. Several selected an unremarkable corner halfway up a slope, rather than the scenic lookout at the top. Their choices revealed a practical network of resting points that did not appear on conventional visitor maps. A seat at the corner would not shorten the hill, but it could make the whole journey possible. Counting benches alone therefore tells us little about whether a route is accessible.\n\nC\nLocation is only part of the problem. Designers have to accommodate bodies that differ in strength, size and flexibility. A low seat may delight a child yet be difficult for an older adult to rise from. Armrests can help some people stand, while leaving too little room for others to transfer from a wheelchair if every section is enclosed. There is no single arrangement that solves every difficulty. Providing several seating forms within the same small area is more useful than searching for one supposedly universal model. Space beside a bench also matters: a wheelchair user should be able to join a conversation without having to sit in the path of passing pedestrians.\n\nD\nMaintenance can appear less exciting than design, but it determines whether a seat remains usable. A loose board or a puddle beneath a bench may discourage use long before the structure becomes officially unsafe. One local maintenance crew asked regular walkers to report small defects using numbered stickers fixed to seats. The numbers made locations easier to identify than descriptions such as “the bench near the big tree”. Reports initially increased, which could have been mistaken for evidence of declining quality. In fact, residents had simply acquired an easier way to describe existing problems. Evaluating the scheme required checking repair times as well as counting complaints.\n\nE\nSome business owners worry that seating will encourage people to remain in a shopping street without buying anything. This concern assumes that a person resting and a customer are separate kinds of visitor. Often they are the same person at different points in a trip. A parent may sit while a child finishes a snack, then visit a shop; a worker may return to a café after resting in the shade. These examples do not prove that every bench increases sales. They do show why it is unreasonable to judge public seating solely by immediate spending. Streets are shared spaces, and people should not have to purchase something whenever they need a rest.\n\nF\nTemporary seating offers a way to learn before committing to expensive construction. In a town-square trial, movable chairs were distributed around the edges of an open space. Organisers expected most people to face the fountain. Instead, many chairs were turned towards a narrow lane where deliveries and pedestrians provided a changing scene. On hot afternoons, the chairs migrated towards shade. The organisers recorded these movements at set times, rather than relying on a single photograph of a busy lunch hour. The trial suggested where permanent seats might work, although the team recognised that winter patterns could differ. A summer experiment is evidence, not a complete annual picture.\n\nG\nThe most useful lesson from such projects is not that every street needs more benches. Poorly positioned seats can block movement or leave users isolated from the activity they came to enjoy. What matters is asking who can stop, where they can stop and whether they feel welcome doing so. Consultation should include people who currently avoid an area, not just those already comfortable using it. Their absence may reveal a problem that ordinary observation cannot capture. If planners treat resting as a normal part of moving through a town, seating becomes a tool for participation. Its success is measured not by how striking the furniture looks, but by the everyday journeys and encounters it makes possible.",
+      "questionGroups": [
+        {
+          "type": "matching",
+          "instruction": "Which paragraph, A–G, contains the following information? You may use a letter more than once.",
+          "questions": [
+            {
+              "number": 28,
+              "prompt": "An increase in reports that did not necessarily mean conditions had worsened.",
+              "answer": "D",
+              "explanation": "Paragraph D explains that easier reporting increased complaints about existing defects.",
+              "evidence": "Paragraph D explains that easier reporting increased complaints about existing defects."
+            },
+            {
+              "number": 29,
+              "prompt": "A resting place chosen for its usefulness rather than its view.",
+              "answer": "B",
+              "explanation": "Paragraph B contrasts the corner halfway up the slope with the scenic lookout.",
+              "evidence": "Paragraph B contrasts the corner halfway up the slope with the scenic lookout."
+            },
+            {
+              "number": 30,
+              "prompt": "An unexpected preference for watching everyday activity.",
+              "answer": "F",
+              "explanation": "Paragraph F says people turned chairs towards deliveries and pedestrians instead of the fountain.",
+              "evidence": "Paragraph F says people turned chairs towards deliveries and pedestrians instead of the fountain."
+            },
+            {
+              "number": 31,
+              "prompt": "A design that initially failed to provide comfortable rest.",
+              "answer": "A",
+              "explanation": "Paragraph A describes the shelter’s narrow leaning rail and the later addition of a bench.",
+              "evidence": "Paragraph A describes the shelter’s narrow leaning rail and the later addition of a bench."
+            }
+          ],
+          "options": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G"
+          ]
+        },
+        {
+          "type": "yes-no-not-given",
+          "instruction": "Do the statements agree with the writer’s views? Choose YES if they agree, NO if they contradict them, or NOT GIVEN if the writer does not express a view on this.",
+          "questions": [
+            {
+              "number": 32,
+              "prompt": "Public seating should be considered an essential part of street planning.",
+              "answer": "YES",
+              "explanation": "Paragraph A explicitly calls seating essential infrastructure.",
+              "evidence": "Paragraph A explicitly calls seating essential infrastructure."
+            },
+            {
+              "number": 33,
+              "prompt": "One standard seat design can meet everyone’s needs.",
+              "answer": "NO",
+              "explanation": "Paragraph C rejects a universal model and favours several seating forms.",
+              "evidence": "Paragraph C rejects a universal model and favours several seating forms."
+            },
+            {
+              "number": 34,
+              "prompt": "Public seating should be judged only by the money people spend immediately after using it.",
+              "answer": "NO",
+              "explanation": "Paragraph E says it is unreasonable to judge public seating solely by immediate spending.",
+              "evidence": "Paragraph E: it is unreasonable to judge public seating solely by immediate spending."
+            },
+            {
+              "number": 35,
+              "prompt": "Movable chairs are cheaper to maintain than fixed benches.",
+              "answer": "NOT GIVEN",
+              "explanation": "Paragraph F discusses learning from movable chairs, but no maintenance-cost comparison is made.",
+              "evidence": "Paragraph F discusses learning from movable chairs, but no maintenance-cost comparison is made."
+            }
+          ]
+        },
+        {
+          "type": "completion",
+          "instruction": "Complete the summary of paragraphs D and F. Write NO MORE THAN TWO WORDS from the article for each answer.",
+          "questions": [
+            {
+              "number": 36,
+              "prompt": "To make fault locations easier to identify, a crew used {{answer}} attached to seats.",
+              "answer": "numbered stickers",
+              "explanation": "Paragraph D says numbered stickers were fixed to seats.",
+              "evidence": "Paragraph D says numbered stickers were fixed to seats.",
+              "alternatives": []
+            },
+            {
+              "number": 37,
+              "prompt": "To evaluate the reporting scheme, the crew also needed to check {{answer}}.",
+              "answer": "repair times",
+              "explanation": "Paragraph D says evaluation required checking repair times as well as complaints.",
+              "evidence": "Paragraph D says evaluation required checking repair times as well as complaints.",
+              "alternatives": []
+            },
+            {
+              "number": 38,
+              "prompt": "During hot afternoons in the square, chairs moved towards {{answer}}.",
+              "answer": "shade",
+              "explanation": "Paragraph F states that chairs migrated towards shade.",
+              "evidence": "Paragraph F states that chairs migrated towards shade.",
+              "alternatives": []
+            }
+          ]
+        },
+        {
+          "type": "multiple-choice",
+          "instruction": "Choose the correct answer, A, B or C.",
+          "questions": [
+            {
+              "number": 39,
+              "prompt": "Why does the writer recommend consulting people who avoid an area?",
+              "answer": "B — Their absence may indicate needs that observation misses",
+              "explanation": "Paragraph G says absence may reveal a problem ordinary observation cannot capture.",
+              "evidence": "Paragraph G says absence may reveal a problem ordinary observation cannot capture.",
+              "options": [
+                "A — They are likely to prefer decorative furniture",
+                "B — Their absence may indicate needs that observation misses",
+                "C — They can predict annual maintenance costs"
+              ]
+            },
+            {
+              "number": 40,
+              "prompt": "Which title best captures the writer’s main argument?",
+              "answer": "A — Places to rest help people take part in town life",
+              "explanation": "The article moves from a failed shelter to accessibility and participation, ending with the journeys and encounters seats enable.",
+              "evidence": "The article moves from a failed shelter to accessibility and participation, ending with the journeys and encounters seats enable.",
+              "options": [
+                "A — Places to rest help people take part in town life",
+                "B — Attractive street furniture guarantees commercial success",
+                "C — Temporary chairs should replace every permanent bench"
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
