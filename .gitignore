@@ -10,3 +10,9 @@ playwright-report/
 *.tsbuildinfo
 *.log
 .DS_Store
+
+# Private book pages never belong in source or build context
+*.jpg
+*.jpeg
+private-data/
+ielts-private/

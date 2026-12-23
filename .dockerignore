@@ -9,3 +9,9 @@ playwright-report
 .env*
 *.log
 *.tsbuildinfo
+
+# Private book pages never belong in source or build context
+*.jpg
+*.jpeg
+private-data/
+ielts-private/

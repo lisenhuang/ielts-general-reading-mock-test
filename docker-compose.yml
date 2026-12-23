@@ -3,6 +3,10 @@ services:
     container_name: ielts-mock
     build: .
     env_file: .env
+    environment:
+      PRIVATE_CONTENT_DIR: /private
+    volumes:
+      - /root/ielts-private:/private:ro
     ports:
       - "127.0.0.1:18893:3000"
     restart: unless-stopped
