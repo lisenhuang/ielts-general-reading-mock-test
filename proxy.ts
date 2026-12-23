@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
     return response;
   }
   if (path === '/api' || path.startsWith('/api/')) {
-    return NextResponse.json({ error: 'Please log in.' }, { status: 401, headers: { 'Cache-Control': 'no-store' } });
+    return NextResponse.json({ error: 'Please log in.' }, { status: 401, headers: { 'Cache-Control': 'private, no-store' } });
   }
   const login = new URL('/login', request.url);
   login.searchParams.set('next', path + request.nextUrl.search);

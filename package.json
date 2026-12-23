@@ -6,19 +6,20 @@
     "dev": "next dev --hostname 127.0.0.1",
     "build": "next build",
     "start": "next start",
-    "check": "tsx --test checks/*.test.ts"
+    "check": "NODE_OPTIONS=--conditions=react-server tsx --test checks/*.test.ts"
   },
   "dependencies": {
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "server-only": "^0.0.1"
   },
   "devDependencies": {
-    "typescript": "latest",
+    "@playwright/test": "latest",
     "@types/node": "^22",
     "@types/react": "latest",
     "@types/react-dom": "latest",
     "tsx": "latest",
-    "@playwright/test": "latest"
+    "typescript": "latest"
   }
 }

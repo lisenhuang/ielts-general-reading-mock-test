@@ -52,7 +52,7 @@ npm run build
 CHECK_SITE_PASSWORD=your-local-test-password CHECK_BASE_URL=http://127.0.0.1:3000 npx tsx checks/browser-check.ts
 ```
 
-No database, external fonts, analytics or upload API is used. The interface is an independent approximation of an on-computer reading test.
+No database, external fonts or analytics are used. C19-1 submissions go to authenticated scoring routes. The interface is an independent approximation of an on-computer reading test.
 
 ## 🐳 Docker deployment
 
@@ -74,21 +74,24 @@ Login attempts are limited per IP in each server process (five attempts per 15 m
 
 ## 🔒 Private PDF-page practice · C19-1
 
-`Library → Information → 60-minute test → Score / self-check → History`
+`Library → Information → 60-minute test → Automatic score → History`
 
 C19-1 appears first; the two original practice tests remain below it. The private mode uses 13 page images, independent reading/answer panes, review flags, display settings, refresh recovery, and unlimited retakes.
 
 | Setting | Behaviour |
 | --- | --- |
 | `PRIVATE_CONTENT_DIR=/private` | Compose mounts `/root/ielts-private:/private:ro` |
-| Files | `c19-test1/pages/reading-01.jpg` through `reading-13.jpg`, plus `answer-key.jpg` |
+| Files | `c19-test1/pages/reading-01.jpg` through `reading-13.jpg` |
 | Delivery | Session checked in the image route; private, no-store responses |
-| Answer key | Enter 40 answers in the browser; `/` separates alternatives; never uploaded |
-| Without a key | Reveal the private key page, mark mistakes, then save the self-checked score |
-| Storage | Browser-only `ielts-mock:c19-1:` draft, answer-key, result, and history keys |
+| Scoring file | `/private/c19-test1/scoring.json` (host: `/root/ielts-private/c19-test1/scoring.json`); read only at runtime |
+| Scoring | Submit answers for automatic server scoring; results show score and right/wrong marks |
+| Reveal | Confirm **Reveal answers** to fetch answers and explanations |
+| Storage | Browser-only `ielts-mock:c19-1:` draft, result, and history keys |
 
-No book content is included in the repository, public assets, or image build. Keep the host directories readable by container group 1001. Clearing browser data removes your key, answers, and history. Settings affect the answer pane; image colours stay unchanged.
+No book content is included in the repository, public assets, or image build. Keep the host directories readable by container group 1001. Clearing browser data removes your answers and history. Settings affect the answer pane; image colours stay unchanged.
 
 The interface follows the controls described in [official IELTS computer-test guidance](https://ielts.idp.com/about/which-test-do-i-take/computer-delivered-ielts/), without IELTS/Cambridge logos. It is an independent approximation, not an exact replica.
 
-`checks/c19-browser-check.ts` covers C19-1 browser flows and captures only the library and information screens.
+`npx tsx checks/c19-browser-check.ts` starts its own isolated loopback test server after `npm run build`, with temporary dummy scoring data and generated placeholder pages under `.checks`. It never loads the site password or private data from the live instance. It covers scoring, confirmed explanations, API failures/retries, authentication, autosave and history, and captures only the library and information screens. Set `PLAYWRIGHT_BROWSERS_PATH` if using a non-default browser installation.
+
+Scoring responses contain only the score and right/wrong flags. Both scoring routes require a session and use private, no-store responses. Missing or invalid scoring data returns a generic unavailable message; answers remain available to retry. `C19_SCORING_FILE` can override the runtime file path for isolated tests. Unit tests use dummy data only.

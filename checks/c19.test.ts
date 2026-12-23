@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { isPrivatePage } from '../lib/private-pages';
-import { parseAnswerKey, compareAnswer, historyStats, addAttempt, validDraft, type C19Attempt } from '../lib/c19';
+import { historyStats, addAttempt, validDraft, type C19Attempt } from '../lib/c19';
 import { GET } from '../app/api/private-pages/c19-test1/[name]/route';
 import { createSession, SESSION_COOKIE } from '../lib/auth';
 test('private page whitelist accepts only the fourteen exact filenames', () => {
@@ -10,20 +10,8 @@ test('private page whitelist accepts only the fourteen exact filenames', () => {
   assert.equal(isPrivatePage('answer-key.jpg'), true);
   for (const name of ['reading-00.jpg', 'reading-14.jpg', 'reading-1.jpg', '../answer-key.jpg', '%2e%2e%2fanswer-key.jpg', 'answer-key.jpg/extra', 'answer-key.jpg\n', 'answer-key.JPG', '/etc/passwd', 'reading-01.jpg\0']) assert.equal(isPrivatePage(name), false);
 });
-test('answer parsing requires forty entries and preserves slash alternatives', () => {
-  const answers = Array.from({ length: 40 }, (_, i) => `dummy ${i}/sample ${i}`);
-  assert.deepEqual(parseAnswerKey(answers.join('\r\n')), answers);
-  assert.deepEqual(parseAnswerKey(answers.join(', ')), answers);
-  for (const value of ['', answers.slice(1).join('\n'), answers.concat('extra').join(','), answers.map((a, i) => i === 5 ? '' : a).join('\n'), answers.map((a, i) => i === 5 ? 'value/' : a).join(',')]) assert.throws(() => parseAnswerKey(value));
-});
-test('comparison normalizes case, surrounding and repeated spaces without fuzzy matching', () => {
-  assert.equal(compareAnswer('  SAMPLE   WORD ', 'different/sample word'), true);
-  assert.equal(compareAnswer('', ' / '), false);
-  assert.equal(compareAnswer('words', 'word'), false);
-  assert.equal(compareAnswer('word!', 'word'), false);
-});
 test('history preserves all retakes and avoids duplicate attempt IDs', () => {
-  const a: C19Attempt = { id: 'a', date: '2026-01-01', answers: Array(40).fill('dummy'), wrong: [], score: 20, mode: 'self' };
+  const a: C19Attempt = { id: 'a', date: '2026-01-01', answers: Array(40).fill('dummy'), wrong: [], score: 20, mode: 'auto' };
   assert.deepEqual(historyStats([]), { attempts: 0, best: null, latest: null, improvement: null });
   const history = addAttempt([a], { ...a, id: 'b', score: 25 });
   assert.deepEqual(historyStats(history), { attempts: 2, best: 25, latest: 25, improvement: 5 });
