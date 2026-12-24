@@ -1,4 +1,4 @@
-# 📖 Reading Room
+# 📖 Reading + Writing Room
 
 Log in with the shared site password, choose a test, read the information, and press **Start test**. Two complete original practice tests in IELTS General Training Reading format are included. They are independent practice material, not official tests.
 
@@ -146,3 +146,52 @@ Browser suites use isolated servers and invented private fixtures. Their servers
 The review suite writes `screenshot-result-review.png` (original practice/dummy attempt)
 , `screenshot-result-no-list.png` (synthetic private review at 1440×1000),
 and `screenshot-test-list.png` (grouped eight-test library plus originals). Screenshots are ignored by Git and Docker.
+
+
+## ✍️ Writing practice
+
+| Collection | Ready | Awaiting corrected source pages |
+| --- | --- | --- |
+| Cambridge IELTS 19 | Tests 1–2 | Tests 3–4: Task 1 missing; supplied pairs include Speaking |
+| Cambridge IELTS 18 | Tests 1–4 | — |
+
+Eight Writing IDs are registered: `c19-writing-1..4` and `c18-writing-1..4`.
+Six verified pairs are enabled; two source mismatches are explicitly unavailable.
+Each enabled test has **2 tasks, 60 minutes, and 150/250-word minimums**.
+The split prompt/editor player shares Reading’s exam theme, divider, settings and
+navigation. It includes live word counts, highlight/notes, autosave, 10/5-minute
+warnings, automatic submission, Pause/Hide, mobile tabs and unlimited retakes.
+Native cut/copy/paste/undo work in the editor; spellcheck is off.
+No scores, answers or model answers are supplied.
+
+```text
+Information → Writing → Confirm → Submitted → Read-only attempt
+                  ↕                              ↕
+             Browser draft                    History → Retake
+```
+
+`/<id>?history=1` lists date, duration, both word counts, totals and changes, with
+read-only viewing and confirmed deletion. Keys are
+`ielts-mock:writing-progress:<id>` and `ielts-mock:writing-history:<id>`.
+History stays in this browser; clearing site data removes it. The timer continues
+while away, including across refresh, and expired drafts submit on return.
+Storage failures retain the draft and display a warning.
+
+Private `writing.json` files live beside each test’s `content.json` on the read-only
+private mount (directories 750, files 640, group 1001). Each contains an ID/title and
+exactly two tasks with instructions, prompt, bullets, question and closing arrays.
+`GET /api/<id>/writing-content` validates the session and schema, projects only
+content fields and sends `Cache-Control: private, no-store`. All eight known APIs
+return 401 to guests; the two blocked tests return generic 503 to authenticated users.
+Private wording is never bundled or committed. The source folder is retained until
+the missing pairs can be validated; it is not served by the app.
+
+The interface follows [IDP’s computer-test guidance](https://ielts.idp.com/prepare/article-how-computer-delivered-ielts-works)
+and [Writing timing guidance](https://ielts.idp.com/prepare/article-ielts-writing-time-management-tips),
+with exact official pixels unverifiable. Run `npm run check`, `npx tsc --noEmit`,
+`npm run build`, and `npx tsx checks/writing-browser-check.ts`. The Writing browser
+suite starts an isolated loopback server with synthetic private files and credentials,
+checks desktop/mobile and the full draft/history lifecycle, and saves only dummy
+screenshots: `.checks/writing-dummy.png` and `.checks/writing-mobile-dummy.png`.
+Individual runtime file overrides use `C19_WRITING_1_FILE` (and corresponding IDs).
+Reading regression commands remain listed above.

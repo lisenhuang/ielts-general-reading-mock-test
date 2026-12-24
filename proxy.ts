@@ -1,3 +1,4 @@
+import { isWritingId } from './lib/writing';
 import { NextRequest, NextResponse } from 'next/server';
 import { isPrivateTestId } from './lib/private-tests';
 import { SESSION_COOKIE, verifySession } from './lib/auth';
@@ -7,10 +8,10 @@ export async function proxy(request: NextRequest) {
   if (path === '/login' || path === '/api/login' || path === '/favicon.ico' ||
       path.startsWith('/_next/static/') || path === '/_next/image') return NextResponse.next();
   // Let dynamic routes return 404 for unknown IDs, including for guests.
-  const segment = path.match(/^\/api\/([^/]+)\/(?:content|score|reveal)\/?$/)?.[1] ?? path.match(/^\/([^/.]+)\/?$/)?.[1];
+  const segment = path.match(/^\/api\/([^/]+)\/(?:content|score|reveal|writing-content)\/?$/)?.[1] ?? path.match(/^\/([^/.]+)\/?$/)?.[1];
   let candidate = segment;
   try { if (segment) candidate = decodeURIComponent(segment); } catch { /* Malformed paths cannot identify a known test. */ }
-  if (candidate && candidate !== 'api' && !isPrivateTestId(candidate)) {
+  if (candidate && candidate !== 'api' && !isPrivateTestId(candidate) && !isWritingId(candidate)) {
     const response = NextResponse.next();
     response.headers.set('Cache-Control', 'private, no-store');
     return response;
