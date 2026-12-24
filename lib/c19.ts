@@ -3,7 +3,7 @@ export const C19_TITLE = 'Cambridge IELTS 19 — General Training Reading — Te
 export const c19Key = (kind: string) => `ielts-mock:c19-1:${kind}`;
 export const sections = [{ start: 1, end: 14, page: 1 }, { start: 15, end: 27, page: 5 }, { start: 28, end: 40, page: 9 }];
 export interface C19Draft { id: string; deadline: number; answers: string[]; review: number[]; current: number; page: number; annotations?: Annotation[] }
-export interface C19Attempt { id: string; date: string; score: number; answers: string[]; wrong: number[]; mode: 'auto' | 'self' }
+export interface C19Attempt { id: string; date: string; score: number; answers: string[]; wrong: number[]; revealed?: boolean; mode: 'auto' | 'self' }
 export function historyStats(history: C19Attempt[]) {
   return { attempts: history.length, best: history.length ? Math.max(...history.map(a => a.score)) : null, latest: history.at(-1)?.score ?? null, improvement: history.length > 1 ? history.at(-1)!.score - history.at(-2)!.score : null };
 }

@@ -16,3 +16,6 @@ playwright-report/
 *.jpeg
 private-data/
 ielts-private/
+
+*.png
+*.pdf

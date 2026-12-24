@@ -13,7 +13,7 @@ export async function POST(request: NextRequest) {
   } catch { return NextResponse.json({ error: 'Invalid answers.' }, { status: 400, headers }); }
   if (!validAnswers(answers)) return NextResponse.json({ error: 'Invalid answers.' }, { status: 400, headers });
   try {
-    const entries = await readScoring();
+    const entries = await readScoring('c19-1');
     const correct = answers.map((answer, i) => compareAnswer(answer, entries[i].accepted));
     return NextResponse.json({ score: correct.filter(Boolean).length, correct }, { headers });
   } catch { return NextResponse.json({ error: 'Scoring is temporarily unavailable. Please try again.' }, { status: 503, headers }); }

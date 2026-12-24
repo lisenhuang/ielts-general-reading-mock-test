@@ -154,8 +154,8 @@ async function main() {
     await page.getByRole('button', { name: 'Keep answers hidden' }).click(); await expect(page.locator('.revealed')).toHaveCount(0);
     await page.getByRole('button', { name: 'Reveal answers', exact: true }).click();
     await page.getByRole('button', { name: 'Yes, reveal answers' }).click();
-    await expect(page.locator('.revealed')).toHaveCount(40); await expect(page.locator('.revealed').first()).toContainText('Explanation'); await noLoader();
-    await page.getByRole('button', { name: 'Take again' }).click();
+    await expect(page.locator('.review-workspace')).toBeVisible(); await expect(page.locator('.review-feedback').first()).toContainText('Explanation'); await noLoader();
+    await page.getByRole('button', { name: 'Try again' }).click();
     await page.getByRole('button', { name: 'Start test', exact: true }).click();
     await expect(page.locator('#question-1').getByRole('radio').first()).not.toBeChecked();
     // Exercise both warning thresholds, then live expiry while the test is hidden.

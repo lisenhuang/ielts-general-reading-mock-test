@@ -1,4 +1,5 @@
 import 'server-only';
+import { privateTests, type PrivateTestId } from './private-tests';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
@@ -34,9 +35,9 @@ export function validAnswers(value: unknown): value is string[] {
   return Array.isArray(value) && value.length === 40 && value.every(a => typeof a === 'string' && a.length <= MAX_ANSWER_LENGTH);
 }
 
-export async function readScoring(): Promise<ScoringEntry[]> {
+export async function readScoring(id: PrivateTestId = 'c19-1'): Promise<ScoringEntry[]> {
   // Runtime only: never bundle, log or cache private scoring data.
-  const path = process.env.C19_SCORING_FILE || join(process.env.PRIVATE_CONTENT_DIR || '/private', 'c19-test1', 'scoring.json');
+  const path = process.env[`${privateTests[id].env}_SCORING_FILE`] || join(process.env.PRIVATE_CONTENT_DIR || '/private', privateTests[id].directory, 'scoring.json');
   const data: unknown = JSON.parse(await readFile(/* turbopackIgnore: true */ path, 'utf8'));
   const entries = (data as { answers?: unknown } | null)?.answers;
   if (!Array.isArray(entries) || entries.length !== 40 || !entries.every(entry =>

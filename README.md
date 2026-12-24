@@ -89,3 +89,31 @@ This is an independent approximation of the supplied official-interface descript
 Second-pass question components live in `components/QuestionTypes.tsx`: matching table/dropdown, bounded multi-selection, inline text completion, short answer, radio choice, and phrase-bank completion/matching. Structured group metadata supports `matchingStyle: 'table' | 'dropdown' | 'bank'`, `completionStyle: 'text' | 'bank'`, `choose: 2 | 3`, and `reuseOptions`. Without metadata, matching uses a table only when option labels and values are bare letters. A multi-answer group contains one numbered question record per scoring slot; the navigator treats the whole group as one unit. Phrase-bank answers retain option values, never display phrases. Reuse is off by default. Existing C19 matching groups retain descriptive dropdown choices.
 
 The shared divider persists a 30–70% split under `ielts:pane-ratio`; pointer input covers mouse/touch, arrows adjust it, and double-click/Home resets it. Both players share completion and choice controls and the neutral computer-test visual system. Finish section opens the final submission confirmation; Pause conceals the screen while time continues, and Exit retains the draft. The C19 browser suite also exercises invented table, phrase-bank and choose-two content; screenshot artifacts contain only dummy text. The homepage screenshot is `/root/screenshot-ielts-homepage.png`.
+
+### Private C18-1 and revealed answer review
+
+The library lists C19-1, C18-1, then the two original General Training practice tests.
+C18-1 uses `/c18-1` and authenticated, no-store `/api/c18-1/{content,score,reveal}` routes.
+Its runtime files are `/root/ielts-private/c18-test1/content.json` and `scoring.json`
+(on the container's read-only `/private` mount). C19 keeps its existing routes and storage keys.
+Neither book's passages, keys, explanations, PDFs nor page renders belong in Git or the image.
+The shared private readers select only the two fixed test IDs; content responses explicitly
+project passage/question fields, scoring returns only score and correctness, and Reveal
+returns answers/explanations only after the UI's warning confirmation.
+
+First submission shows score and right/wrong marks, with **Try again** before Reveal.
+Revealed review uses the test layout with disabled answer controls, green/red selections,
+correct choices, expandable **解析 Explanation**, answer strips per group, per-Part result
+navigation, and a pinned Band/Total/Wrong/Correct summary. All four tests share this view.
+The General Training band estimate is labelled approximate and version-dependent;
+`checks/band.test.ts` verifies every score from 0 through 40 and every conversion boundary.
+Private attempts keep separate browser histories and record whether answers were revealed;
+answer keys themselves are fetched at runtime rather than stored in those histories.
+
+Validation: `npm run check`, `npx tsc --noEmit`, `npm run build`,
+`npx tsx checks/review-browser-check.ts`, and
+`CHECK_ORIGINAL=1 npx tsx checks/c19-browser-check.ts`.
+Browser suites use isolated servers and invented private fixtures. Set
+`PLAYWRIGHT_BROWSERS_PATH` if browsers are installed outside Playwright's default location.
+The review suite writes `screenshot-result-review.png` (original practice/dummy attempt)
+and `screenshot-c18-list.png` (library only). Screenshots are ignored by Git and Docker.

@@ -27,12 +27,12 @@ async function main() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base); await expect(page).toHaveURL(/login/);
     await page.getByLabel('Password').fill(password); await page.getByRole('button',{name:'Log in',exact:true}).click();
-    await expect(page.locator('.test-card')).toHaveCount(2); await page.screenshot({path:'/root/screenshot-ielts-homepage.png',fullPage:true});
+    await expect(page.locator('.test-card')).toHaveCount(2); await page.screenshot({path:'.checks/homepage-dummy.png',fullPage:true});
     const api = await context.request.get(`${base}/api/c19-1/content`);
     expect(api.status()).toBe(200); expect(api.headers()['cache-control']).toBe('private, no-store');
     expect((await api.json()).sections.flatMap((s:any)=>s.groups.flatMap((g:any)=>g.questions))).toHaveLength(40);
     expect((await context.request.get(`${base}/api/private-pages/c19-test1/reading-01.jpg`)).status()).toBe(404);
-    await page.locator('.c19-card').getByRole('link',{name:'Start'}).click();
+    await page.locator('.c19-card').first().getByRole('link',{name:'Start'}).click();
     await expect(page.getByRole('heading',{name:'Before you begin'})).toBeVisible(); await expect(page.getByRole('timer')).toHaveText('60:00');
     await page.getByRole('button',{name:'Start test'}).click();
     await expect(page.locator('.c19-passage')).toBeVisible(); await expect(page.locator('img')).toHaveCount(0);
@@ -86,7 +86,7 @@ async function main() {
     await page.getByRole('tab',{name:'Part 1'}).click();
     await select('p0-1'); await page.getByRole('button',{name:'Highlight',exact:true}).click();
     await page.locator('.c19-answer-pane').evaluate(el => { el.scrollTop = 100; });
-    await page.screenshot({path:'/root/screenshot-c19-test1-structured.png'});
+    await page.screenshot({path:'.checks/structured-dummy.png'});
     await page.getByRole('button',{name:'Finish section',exact:true}).click(); await expect(page.getByRole('dialog')).toContainText('6 of 40'); await expect(page.getByRole('dialog')).toContainText('1 marked for review');
     await page.route('**/api/c19-1/score',route=>route.fulfill({status:503,json:{error:'Dummy failure'}}),{times:1});
     await page.getByRole('button',{name:'Confirm submission'}).click(); await expect(page.locator('.c19-notice[role=alert]')).toContainText('Please retry');
@@ -95,10 +95,10 @@ async function main() {
     await expect(page.getByRole('heading',{name:'5/40',exact:true})).toBeVisible(); await expect(page.locator('.c19-wrong')).toHaveCount(35);
     expect(await page.locator('.c19-wrong').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgb(183, 25, 25)');
     await expect(page.locator('.c19-explanation')).toHaveCount(0);
-    await page.getByRole('button',{name:'Reveal answers',exact:true}).click(); await expect(page.locator('.c19-explanation')).toHaveCount(0); await page.getByRole('button',{name:'Confirm reveal'}).click(); await expect(page.locator('.c19-explanation')).toHaveCount(40);
-    await expect(page.locator('.c19-explanation').first()).toContainText('Why: Synthetic explanation');
+    await page.getByRole('button',{name:'Reveal answers',exact:true}).click(); await expect(page.locator('.c19-explanation')).toHaveCount(0); await page.getByRole('button',{name:'Confirm reveal'}).click(); await expect(page.locator('.review-workspace')).toBeVisible();
+    await page.locator('.review-feedback summary').first().click(); await expect(page.locator('.review-feedback details[open]')).toContainText('Synthetic explanation');
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(1);
-    await page.getByRole('button',{name:'Retake',exact:true}).click(); await page.getByRole('button',{name:'Start test'}).click(); await expect(page.locator('mark')).toHaveCount(0);
+    await page.getByRole('button',{name:'Try again',exact:true}).click(); await page.getByRole('button',{name:'Start test'}).click(); await expect(page.locator('mark')).toHaveCount(0);
     async function deadline(ms:number) { await page.evaluate(ms=>{const key='ielts-mock:c19-1:draft';const d=JSON.parse(localStorage.getItem(key)!);d.deadline=Date.now()+ms;localStorage.setItem(key,JSON.stringify(d));},ms);await page.reload(); }
     await deadline(599000); await expect(page.locator('.c19-notice[role=status]')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
     await deadline(299000); await expect(page.locator('.c19-notice[role=status]')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
@@ -130,7 +130,7 @@ async function main() {
     await page.getByLabel('Question 2, B',{exact:true}).check(); await expect(page.locator('.selected-cell')).toHaveCount(1);
     await expect(page.getByRole('tab',{name:'Part 1'})).toContainText('1 of 14');
     await expect(page.locator('.paragraph-label')).toHaveText('A'); await expect(page.locator('.save-status')).toHaveText('✓ Saved');
-    await page.screenshot({path:'/root/screenshot-c19-test1-structured.png'});
+    await page.screenshot({path:'.checks/structured-dummy.png'});
     await page.getByRole('tab',{name:'Part 2'}).click();
     const chipA=page.getByRole('button',{name:'A — Invented phrase 1',exact:true});
     await chipA.dragTo(page.getByRole('button',{name:'Blank 15',exact:true}));
