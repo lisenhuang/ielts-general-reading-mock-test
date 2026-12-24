@@ -12,7 +12,7 @@ async function main() {
   const socket = createServer(); await new Promise<void>(r => socket.listen(0,'127.0.0.1',r));
   const port = (socket.address() as {port:number}).port; await new Promise<void>(r => socket.close(()=>r()));
   const base = `http://127.0.0.1:${port}`, password = 'dummy-browser-password';
-  const server = spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{env:{...process.env,C19_CONTENT_FILE:join(dir,'content.json'),C19_SCORING_FILE:join(dir,'scoring.json'),PRIVATE_CONTENT_DIR:dir,SITE_PASSWORD:password,SESSION_SECRET:'dummy-browser-session-secret'},stdio:'ignore'});
+  const server = spawn(process.execPath,['--require',join(process.cwd(),'checks/no-env.cjs'),'node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port',String(port)],{env:{...process.env,C19_CONTENT_FILE:join(dir,'content.json'),C19_SCORING_FILE:join(dir,'scoring.json'),PRIVATE_CONTENT_DIR:dir,SITE_PASSWORD:password,SESSION_SECRET:'dummy-browser-session-secret'},stdio:'ignore'});
   const browser = await chromium.launch({headless:true,args:['--no-sandbox']});
   try {
     await expect.poll(async()=>{try{return (await fetch(`${base}/login`)).status;}catch{return 0;}},{timeout:30000}).toBe(200);
@@ -92,17 +92,14 @@ async function main() {
     await page.getByRole('button',{name:'Confirm submission'}).click(); await expect(page.locator('.c19-notice[role=alert]')).toContainText('Please retry');
     expect(await page.evaluate(()=>localStorage.getItem('ielts-mock:c19-1:draft'))).not.toBeNull();
     await page.getByRole('button',{name:'Finish section',exact:true}).click(); await page.getByRole('button',{name:'Confirm submission'}).click();
-    await expect(page.getByRole('heading',{name:'5/40',exact:true})).toBeVisible(); await expect(page.locator('.c19-wrong')).toHaveCount(35);
-    expect(await page.locator('.c19-wrong').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgb(183, 25, 25)');
-    await expect(page.locator('.c19-explanation')).toHaveCount(0);
-    await page.getByRole('button',{name:'Reveal answers',exact:true}).click(); await expect(page.locator('.c19-explanation')).toHaveCount(0); await page.getByRole('button',{name:'Confirm reveal'}).click(); await expect(page.locator('.review-workspace')).toBeVisible();
+    await expect(page.locator('.review-workspace')).toBeVisible();await expect(page.locator('.review-summary')).toContainText('Correct 5');await expect(page.locator('.correct-answers-strip').first()).toBeVisible();await expect(page.locator('.c19-result-list,.result-list,.result-grid')).toHaveCount(0);
     await page.locator('.review-feedback summary').first().click(); await expect(page.locator('.review-feedback details[open]')).toContainText('Synthetic explanation');
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(1);
     await page.getByRole('button',{name:'Try again',exact:true}).click(); await page.getByRole('button',{name:'Start test'}).click(); await expect(page.locator('mark')).toHaveCount(0);
     async function deadline(ms:number) { await page.evaluate(ms=>{const key='ielts-mock:c19-1:draft';const d=JSON.parse(localStorage.getItem(key)!);d.deadline=Date.now()+ms;localStorage.setItem(key,JSON.stringify(d));},ms);await page.reload(); }
     await deadline(599000); await expect(page.locator('.c19-notice[role=status]')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
     await deadline(299000); await expect(page.locator('.c19-notice[role=status]')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
-    await deadline(3000); await page.getByRole('button',{name:'Hide',exact:true}).click(); await expect(page.getByRole('heading',{name:'0/40',exact:true})).toBeVisible({timeout:8000});
+    await deadline(3000); await page.getByRole('button',{name:'Hide',exact:true}).click(); await expect(page.locator('.review-summary')).toContainText('Correct 0',{timeout:8000});
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(2); expect(errors).toEqual([]);
     // Extended components use exclusively invented content, including styles absent from C19-1.
     const advanced = syntheticContent();
@@ -169,7 +166,7 @@ async function main() {
       const code = await new Promise<number | null>(resolve => regression.once('exit', resolve));
       expect(code).toBe(0);
     }
-    console.log('PASS: synthetic C19 browser coverage: auth/API, typed questions, parts, navigation, autosave, annotations, notes CRUD, settings, hide, help, full screen, mobile, scoring/retry/reveal/history, timer warnings and auto-submit. Matching table, phrase drag/return, touch fallback, keyboard input, choose-two/three limits, grouped navigator, counts and mouse/touch/keyboard divider pass. Original practice regression passes.');
+    console.log('PASS: synthetic C19 auth/API and player coverage; direct review; scoring retry; history; timer; matching/bank/multiple-choice controls; divider; original regression.');
   } finally {await browser.close();server.kill('SIGTERM');await new Promise<void>(r=>{if(server.exitCode!==null)r();else server.once('exit',()=>r());});await rm(dir,{recursive:true,force:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});

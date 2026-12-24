@@ -147,13 +147,8 @@ async function main() {
     await page.getByRole('button', { name: 'Keep working' }).click();
     await page.getByRole('button', { name: 'Submit test', exact: true }).click();
     await page.getByRole('dialog').getByRole('button', { name: 'Submit test', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '6/40 correct' })).toBeVisible();
-    await expect(page.locator('.result-number.wrong')).toHaveCount(34); await expect(page.locator('.revealed')).toHaveCount(0); await noLoader();
-    await page.screenshot({ path: '.checks/results-desktop.png', fullPage: true });
-    await page.getByRole('button', { name: 'Reveal answers', exact: true }).click();
-    await page.getByRole('button', { name: 'Keep answers hidden' }).click(); await expect(page.locator('.revealed')).toHaveCount(0);
-    await page.getByRole('button', { name: 'Reveal answers', exact: true }).click();
-    await page.getByRole('button', { name: 'Yes, reveal answers' }).click();
+    await expect(page.locator('.review-summary')).toContainText('Correct 6');await expect(page.locator('.correct-answers-strip').first()).toBeVisible();await expect(page.locator('.result-list,.result-grid,.c19-result-list')).toHaveCount(0);await expect(page.getByRole('button',{name:'Reveal answers',exact:true})).toHaveCount(0);
+    await page.screenshot({ path: '.checks/results-desktop.png' });
     await expect(page.locator('.review-workspace')).toBeVisible(); await expect(page.locator('.review-feedback').first()).toContainText('Explanation'); await noLoader();
     await page.getByRole('button', { name: 'Try again' }).click();
     await page.getByRole('button', { name: 'Start test', exact: true }).click();
@@ -168,8 +163,8 @@ async function main() {
     await page.evaluate(() => { const k = 'ielts-mock:progress:practice-1'; const p = JSON.parse(localStorage.getItem(k)!); p.startedAt = Date.now() - 3596000; p.deadline = Date.now() + 4000; localStorage.setItem(k, JSON.stringify(p)); });
     await page.reload(); await page.getByRole('button', { name: 'Resume test' }).click();
     await page.getByRole('button', { name: 'Hide', exact: true }).click();
-    await expect(page.getByRole('heading', { name: '0/40 correct' })).toBeVisible({ timeout: 8000 });
-    await page.getByRole('button', { name: 'View history', exact: true }).click();
+    await expect(page.locator('.review-summary')).toContainText('Correct 0',{timeout:8000});
+    await page.getByRole('button', { name: 'History', exact: true }).click();
     await expect(page.locator('tbody tr')).toHaveCount(2); await expect(page.locator('.stats-row')).toContainText('-6'); await noLoader();
     await page.screenshot({ path: '.checks/history-desktop.png', fullPage: true });
     await page.getByRole('button', { name: 'Test library', exact: true }).click();
@@ -185,7 +180,7 @@ async function main() {
     await page.reload(); await page.getByRole('button', { name: 'History', exact: true }).nth(1).click();
     await expect(page.locator('tbody tr')).toHaveCount(1);
     const storage = await page.evaluate(() => ({ a: JSON.parse(localStorage.getItem('ielts-mock:history:practice-1')!), b: JSON.parse(localStorage.getItem('ielts-mock:history:practice-2')!) }));
-    expect(storage.a).toHaveLength(2); expect(storage.a[0].revealed).toBe(true); expect(storage.a[1].revealed).toBe(false); expect(storage.b[0].timeUsed).toBe(3600);
+    expect(storage.a).toHaveLength(2); expect(storage.a[0].revealed).toBe(true); expect(storage.a[1].revealed).toBe(true); expect(storage.b[0].timeUsed).toBe(3600);
     // Legacy imported content must not become playable, including after a new attempt is refreshed.
     const recovery = await browser.newContext({ storageState: { cookies: await context.cookies(), origins: [] } });
     await recovery.addInitScript(content => {
@@ -208,7 +203,7 @@ async function main() {
     await page.goto(baseURL);
     await expect(page.getByLabel('Password')).toBeVisible();
     expect(errors).toEqual([]); expect(requests).toEqual([]);
-    console.log('Browser checks passed: two built-in tests only; no loader UI; information/start; all six question types; navigation/review; independent scrolling; annotations/notes/clear; copy/paste; settings 20/23/27px; fullscreen; hide/help; autosave/resume; 10/5-minute warnings; live and reload expiry; scoring/reveal/history; mobile overflow; legacy recovery; no browser errors or upload requests.');
+    console.log('PASS: original practice auth/player coverage; direct review; history/retakes; autosave; timer expiry; mobile; legacy recovery; no browser errors or uploads.');
   } finally { await browser.close(); }
 }
 main().catch(error => { console.error(error); process.exitCode = 1; });

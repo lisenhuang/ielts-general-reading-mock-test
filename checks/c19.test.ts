@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { NextRequest } from 'next/server';
 import { historyStats, addAttempt, validDraft, type C19Attempt } from '../lib/c19';
-import { GET } from '../app/api/c19-1/content/route';
+import { GET as content } from '../app/api/[testId]/content/route';
+const GET = (request: NextRequest) => content(request, { params: Promise.resolve({ testId: 'c19-1' }) });
 import { createSession, SESSION_COOKIE } from '../lib/auth';
 test('history preserves all retakes and avoids duplicate attempt IDs', () => {
   const a: C19Attempt = { id: 'a', date: '2026-01-01', answers: Array(40).fill('dummy'), wrong: [], score: 20, mode: 'auto' };

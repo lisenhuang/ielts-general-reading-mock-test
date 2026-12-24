@@ -5,31 +5,65 @@ import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { createSession, SESSION_COOKIE } from '../lib/auth';
 import { syntheticContent } from './structured-fixture';
-import { GET as content18 } from '../app/api/c18-1/content/route';
-import { POST as score18 } from '../app/api/c18-1/score/route';
-import { POST as reveal18 } from '../app/api/c18-1/reveal/route';
-import { POST as score19 } from '../app/api/c19-1/score/route';
-import { privateKey } from '../lib/private-tests';
-test('C18 routes fail closed, isolate keys from C19, project content and hide answers until reveal', async()=>{
- const names=['PRIVATE_CONTENT_DIR','C18_CONTENT_FILE','C18_SCORING_FILE','C19_SCORING_FILE','SITE_PASSWORD','SESSION_SECRET'];
- const old=Object.fromEntries(names.map(n=>[n,process.env[n]]));
- const dir=await mkdtemp(join(process.cwd(),'.checks/private-'));
+import { GET as content } from '../app/api/[testId]/content/route';
+import { POST as score } from '../app/api/[testId]/score/route';
+import { POST as reveal } from '../app/api/[testId]/reveal/route';
+import { privateKey, privateTests, privateTestIds, isPrivateTestId } from '../lib/private-tests';
+
+test('eight private tests have ordered IDs, directories, unique env prefixes and stable keys', () => {
+ assert.deepEqual(privateTestIds, ['c19-1','c19-2','c19-3','c19-4','c18-1','c18-2','c18-3','c18-4']);
+ assert.equal(Object.keys(privateTests).length, 8);
+ assert.equal(new Set(privateTestIds.map(id => privateTests[id].env)).size, 8);
+ assert.equal(new Set(privateTestIds.map(id => privateKey(id, 'history'))).size, 8);
+ assert.equal(privateTests['c19-1'].env, 'C19'); assert.equal(privateTests['c18-1'].env, 'C18');
+ assert.equal(privateKey('c19-1','history'), 'ielts-mock:c19-1:history');
+ assert.equal(privateKey('c18-1','history'), 'ielts-mock:c18-1:history');
+ for (const id of privateTestIds) {
+  assert.ok(isPrivateTestId(id)); const meta = privateTests[id];
+  assert.equal(id, `c${meta.book}-${meta.testNumber}`);
+  assert.equal(meta.directory, `c${meta.book}-test${meta.testNumber}`);
+  assert.equal(meta.title, `Cambridge IELTS ${meta.book} — General Training Reading — Test ${meta.testNumber} (${id.toUpperCase()})`);
+ }
+ for (const id of ['', 'c19-0', 'c19-5', 'c18-5', 'C19-1', '../c19-1', 'constructor', '__proto__', 'toString']) assert.equal(isPrivateTestId(id), false);
+});
+
+test('all dynamic routes fail closed, isolate scoring, project content and validate answers', async () => {
+ const names = ['PRIVATE_CONTENT_DIR','SITE_PASSWORD','SESSION_SECRET', ...privateTestIds.flatMap(id => [`${privateTests[id].env}_CONTENT_FILE`, `${privateTests[id].env}_SCORING_FILE`])];
+ const old = Object.fromEntries(names.map(n => [n, process.env[n]]));
+ await mkdir('.checks', { recursive: true });
+ const dir = await mkdtemp(join(process.cwd(), '.checks/private-'));
  try {
-  for(const n of names) delete process.env[n];
-  Object.assign(process.env,{PRIVATE_CONTENT_DIR:dir,SITE_PASSWORD:'dummy-test-password',SESSION_SECRET:'dummy-test-secret'});
-  for(const [id,answer] of [['c18-test1','alpha'],['c19-test1','bravo']]) {
-   await mkdir(join(dir,id));
-   await writeFile(join(dir,id,'scoring.json'),JSON.stringify({answers:Array.from({length:40},()=>({accepted:[answer],explanation:'Invented explanation.'}))}));
-   await writeFile(join(dir,id,'content.json'),JSON.stringify({...syntheticContent(),answer:'should never leak'}));
+  for (const n of names) delete process.env[n];
+  Object.assign(process.env, { PRIVATE_CONTENT_DIR: dir, SITE_PASSWORD: 'dummy-test-password', SESSION_SECRET: 'dummy-test-secret' });
+  const token = await createSession();
+  const req = (cookie = token!, answer = 'dummy-0', body: unknown = { answers: Array(40).fill(answer) }) => new NextRequest('http://localhost/api/dummy/score', { method: 'POST', headers: { cookie: `${SESSION_COOKIE}=${cookie}` }, body: JSON.stringify(body) });
+  for (const [index, id] of privateTestIds.entries()) {
+   const folder = join(dir, privateTests[id].directory), answer = `dummy-${index}`;
+   await mkdir(folder);
+   await writeFile(join(folder, 'scoring.json'), JSON.stringify({ answers: Array.from({ length: 40 }, () => ({ accepted: [answer], explanation: 'Invented explanation.' })) }));
+   const fixture = syntheticContent();
+   Object.assign(fixture, { answers: ['must not leak'] });
+   Object.assign(fixture.sections[0].groups[0].questions[0], { answer: 'must not leak', explanation: 'must not leak' });
+   await writeFile(join(folder, 'content.json'), JSON.stringify(fixture));
+   const context = { params: Promise.resolve({ testId: id }) };
+   for (const route of [content, score, reveal]) {
+    const guest = await route(req(''), context); assert.equal(guest.status, 401); assert.equal(guest.headers.get('cache-control'), 'private, no-store');
+   }
+   const c = await content(req(), context); assert.equal(c.status, 200); assert.equal(c.headers.get('cache-control'), 'private, no-store');
+   const text = await c.text(); assert.ok(!text.includes('must not leak')); assert.deepEqual(Object.keys(JSON.parse(text)), ['sections']);
+   const s = await score(req(token!, answer), context); assert.equal(s.headers.get('cache-control'), 'private, no-store');
+   assert.deepEqual(await s.json(), { score: 40, correct: Array(40).fill(true) });
+   assert.equal((await (await score(req(token!, 'different-dummy'), context)).json()).score, 0);
+   const r = await reveal(req(), context); assert.equal(r.headers.get('cache-control'), 'private, no-store');
+   assert.deepEqual((await r.json()).answers, Array(40).fill({ answer, explanation: 'Invented explanation.' }));
+   assert.equal((await score(req(token!, answer, { answers: Array(39).fill(answer) }), context)).status, 400);
   }
-  const token=await createSession();
-  const req=(cookie=token!,body:unknown={answers:Array(40).fill('alpha')})=>new NextRequest('http://localhost/api/c18-1/score',{method:'POST',headers:{cookie:`${SESSION_COOKIE}=${cookie}`},body:JSON.stringify(body)});
-  for(const route of [content18,score18,reveal18]) assert.equal((await route(req(''))).status,401);
-  const c=await content18(req());assert.equal(c.status,200);assert.equal(c.headers.get('cache-control'),'private, no-store');assert.deepEqual(Object.keys(await c.json()),['sections']);
-  const s=await score18(req());const payload=await s.json();assert.equal(payload.score,40);assert.deepEqual(Object.keys(payload).sort(),['correct','score']);
-  assert.equal((await (await score19(req())).json()).score,0);
-  assert.equal((await (await reveal18(req())).json()).answers.length,40);
-  assert.equal((await score18(req(token!,{answers:Array(39).fill('alpha')}))).status,400);
-  assert.notEqual(privateKey('c18-1','history'),privateKey('c19-1','history'));
- } finally { for(const n of names) if(old[n]===undefined) delete process.env[n]; else process.env[n]=old[n]; await rm(dir,{recursive:true,force:true}); }
+  for (const id of ['c19-5', 'constructor', '../c18-1']) for (const cookie of ['', token!]) for (const route of [content, score, reveal]) {
+   const response = await route(req(cookie), { params: Promise.resolve({ testId: id }) });
+   assert.equal(response.status, 404); assert.equal(response.headers.get('cache-control'), 'private, no-store');
+  }
+ } finally {
+  for (const n of names) if (old[n] === undefined) delete process.env[n]; else process.env[n] = old[n];
+  await rm(dir, { recursive: true, force: true });
+ }
 });

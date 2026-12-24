@@ -24,7 +24,8 @@ test('authenticated content response projects public fields and never the key', 
   const { join } = await import('node:path');
   const { NextRequest } = await import('next/server');
   const { createSession, SESSION_COOKIE } = await import('../lib/auth');
-  const { GET } = await import('../app/api/c19-1/content/route');
+  const { GET } = await import('../app/api/[testId]/content/route');
+  const context = { params: Promise.resolve({ testId: 'c19-1' }) };
   await mkdir('.checks', { recursive: true });
   const dir = await mkdtemp(join(process.cwd(), '.checks/content-unit-'));
   const path = join(dir, 'dummy.json');
@@ -36,11 +37,11 @@ test('authenticated content response projects public fields and never the key', 
     Object.assign(data.sections[0].groups[0].questions[0], { answer: 'DO NOT DISCLOSE', explanation: 'DO NOT DISCLOSE' });
     await writeFile(path, JSON.stringify(data));
     const request = new NextRequest('http://localhost/api/c19-1/content', { headers: { cookie: `${SESSION_COOKIE}=${await createSession()}` } });
-    const response = await GET(request);
+    const response = await GET(request, context);
     assert.equal(response.status, 200); assert.equal(response.headers.get('cache-control'), 'private, no-store');
     const body = await response.text(); assert.ok(!body.includes('DO NOT DISCLOSE')); validateContent(JSON.parse(body));
     await writeFile(path, '{}');
-    assert.equal((await GET(request)).status, 503);
+    assert.equal((await GET(request, context)).status, 503);
   } finally { delete process.env.C19_CONTENT_FILE; delete process.env.SITE_PASSWORD; delete process.env.SESSION_SECRET; await rm(dir, { recursive: true, force: true }); }
 });
 

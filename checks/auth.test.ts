@@ -56,6 +56,16 @@ test('proxy protects pages, APIs and nonpublic assets', async () => {
     assert.equal(new URL(response.headers.get('location')!).pathname, '/login');
   }
   assert.equal((await proxy(new NextRequest('http://localhost/api/private'))).status, 401);
+  assert.equal((await proxy(new NextRequest('http://localhost/api'))).status, 401);
+  const { privateTestIds } = await import('../lib/private-tests');
+  for (const id of privateTestIds) {
+    assert.equal((await proxy(new NextRequest(`http://localhost/${id}`))).status, 307);
+    assert.equal((await proxy(new NextRequest(`http://localhost/${id.replace('-', '%2D')}`))).status, 307);
+    for (const endpoint of ['content', 'score', 'reveal']) assert.equal((await proxy(new NextRequest(`http://localhost/api/${id}/${endpoint}`))).status, 401);
+  }
+  for (const path of ['/unknown', '/api/unknown/content', '/api/c19-5/score', '/api/c18-5/reveal']) {
+    assert.equal((await proxy(new NextRequest(`http://localhost${path}`))).headers.get('x-middleware-next'), '1');
+  }
   for (const path of ['/login', '/api/login', '/_next/static/file.js', '/_next/image', '/favicon.ico']) {
     assert.equal((await proxy(new NextRequest(`http://localhost${path}`))).headers.get('x-middleware-next'), '1');
   }

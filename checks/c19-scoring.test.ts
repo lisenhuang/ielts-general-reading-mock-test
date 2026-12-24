@@ -4,8 +4,9 @@ import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import { NextRequest } from 'next/server';
 import { normalizeAnswer, compareAnswer } from '../lib/c19-scoring';
-import { POST as score } from '../app/api/c19-1/score/route';
-import { POST as reveal } from '../app/api/c19-1/reveal/route';
+import { privateScore, privateReveal } from '../lib/private-handlers';
+const score = (request: NextRequest) => privateScore(request, 'c19-1');
+const reveal = (request: NextRequest) => privateReveal(request, 'c19-1');
 import { createSession, SESSION_COOKIE } from '../lib/auth';
 
 test('dummy normalization and final-word plural comparison', () => {
