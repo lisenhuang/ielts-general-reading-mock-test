@@ -15,9 +15,9 @@ Reading history shows scores, best/latest and improvement. Writing history shows
 
 ## 📍 Reading review
 
-Submission and saved history use the same read-only test layout. Only selected responses receive red/green result styling. Correct answers and explanations render inside expanded **解析 Explanation**. The Part navigator and Band/Total/Wrong/Correct summary remain visible.
+Submission and saved history use the same read-only test layout. Only selected responses receive red/green result styling. Correct answers and explanations render inside expanded **Explanation**. The Part navigator and Band/Total/Wrong/Correct summary remain visible.
 
-**📍 Show in passage · 在原文中定位** switches to the relevant Part, opens the Passage tab on mobile, and centres the highlighted evidence in the left pane. The yellow mark has an outline, a brief animation respecting reduced motion, an accessible announcement, and **Clear highlight · 清除高亮**. It persists until cleared or replaced. Absence anchors use **Show relevant paragraph** and explain that the information is not mentioned. Notes and user highlights retain their own boundaries.
+**📍 Show in passage** switches to the relevant Part, opens the Passage tab on mobile, and centres the highlighted evidence in the left pane. The yellow mark has an outline, a brief animation respecting reduced motion, an accessible announcement, and **Clear highlight**. It persists until cleared or replaced. Absence anchors use **Show relevant paragraph** and explain that the information is not mentioned. Notes and user highlights retain their own boundaries.
 
 Private scoring entries contain `{section, blockIndex, start, end, kind}` evidence, using zero-based offsets into a passage block's text. Kinds are `sentence`, `paragraph`, or `absence`. Structural validation checks all 320 anchors; lexical derivation should be checked against the source when maintaining evidence. Private audit/override files remain outside Git.
 

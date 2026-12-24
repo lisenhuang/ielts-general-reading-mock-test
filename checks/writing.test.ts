@@ -8,7 +8,7 @@ import {syntheticWriting} from './writing-fixture';
 import {writingContent} from '../lib/writing-content';
 import {createSession,SESSION_COOKIE} from '../lib/auth';
 test('word count uses whitespace tokens containing Unicode letters or digits',()=>{
- for(const [text,count] of [['',0],[' \n\t ',0],['one  two\nthree',3],['well-known 123 1.5',3],['... — ! @#$',0],['hello! (world) A1',3],['你好 café ٢',3]] as const) assert.equal(wordCount(text),count);
+ for(const [text,count] of [['',0],[' \n\t ',0],['one  two\nthree',3],['well-known 123 1.5',3],['... — ! @#$',0],['hello! (world) A1',3],['naïve café ٢',3]] as const) assert.equal(wordCount(text),count);
 });
 test('eight available metadata entries',()=>{
  assert.equal(writingIds.length,8);assert.equal(writingIds.filter(id=>writingTests[id].available).length,8);

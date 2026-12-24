@@ -62,6 +62,12 @@ async function main() {
    expect(await page.locator('.review-workspace input:not(:disabled),.review-workspace select:not(:disabled)').count()).toBe(0);
    await expect(page.locator('.review-feedback details[open]')).toHaveCount(0);await page.locator('.review-feedback summary').first().click();await expect(page.locator('.review-feedback details[open]')).toContainText('original dummy explanation');await page.getByRole('button',{name:/Show in passage/}).click();await expect(page.locator('mark.located-evidence')).toHaveCount(1);await expect(page.locator('mark.located-evidence')).toBeInViewport();
    const visible=await page.locator('mark.located-evidence').evaluate(el=>{const m=el.getBoundingClientRect(),p=el.closest('.c19-passage')!.getBoundingClientRect();return m.top>=p.top&&m.bottom<=p.bottom;});expect(visible).toBe(true);
+   await expect(page.locator('.review-feedback summary').first()).toHaveText('Explanation for question 1');
+   await expect(page.getByRole('button',{name:'📍 Show in passage',exact:true})).toBeVisible();
+   await expect(page.getByRole('button',{name:'Clear highlight',exact:true}).first()).toBeVisible();
+   expect(await page.locator('body').innerText()).not.toMatch(/[\u2E80-\u9FFF\uF900-\uFAFF\u{20000}-\u{323AF}]/u);
+   await expect(page.locator('.review-summary')).toBeInViewport();
+   if(id==='c19-1') await page.screenshot({path:join(process.cwd(),'screenshot-english-only.png')});
    await page.screenshot({path:'.checks/review-locate-dummy.png'});
    await page.getByRole('button',{name:/Clear highlight/}).first().click();await expect(page.locator('mark.located-evidence')).toHaveCount(0);
    await page.getByRole('tab',{name:/^Part 2/}).click();await expect(page.locator('.review-feedback')).toHaveCount(13);await expect(page.locator('.review-nav-right')).toHaveCount(7);expect(await page.locator('input.review-selected-wrong').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgb(180, 35, 53)');
