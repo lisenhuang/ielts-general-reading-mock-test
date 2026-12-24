@@ -31,7 +31,7 @@ History is saved in this browser’s localStorage, separately for `practice-1` a
 
 The information screen explains the test before **Start test** begins the timer. The exam uses a dark header, boxed countdown, independently scrolling passage and question panes, instruction banners, Part tabs and all 40 question buttons. Review flags make buttons circular; Previous/Next crosses parts. Settings offers Regular (20px), Large (23px), Extra Large (27px), and three contrast schemes. Full screen, Hide/Resume, question-type Help, right-click highlights/notes and native copy/paste are available.
 
-The two original tests keep their embedded answer keys. C19-1 uses private page images and has no bundled answer key. Retired imported material is ignored; completed original-test history remains available.
+The two original tests keep their embedded answer keys. C19-1 loads structured text and questions only through an authenticated runtime API and has no bundled answer key. Retired imported material is ignored; completed original-test history remains available.
 
 The interface follows [IDP’s official computer-test guidance](https://ielts.idp.com/prepare/article-how-computer-delivered-ielts-works) and the supplied frame descriptions. A complete versioned 2026 visual specification was not available to verify exact dimensions, colours, spacing or regional variants. No IELTS or Cambridge logos or artwork are used. Results intentionally retain score-first feedback and confirmed answer/explanation reveal.
 
@@ -59,7 +59,7 @@ No database, external fonts or analytics are used. C19-1 submissions go to authe
 The Node 22 Alpine image uses Next.js standalone output, a non-root user and a healthcheck. The operator can deploy after review:
 
 ```sh
-docker compose up -d --build
+docker compose up -d --build ielts-mock
 ```
 
 Compose exposes the app on `127.0.0.1:18893`; the existing tunnel serves `https://ielts.9l.nz`. Building and checking source does not deploy it.
@@ -72,26 +72,16 @@ To change the password, edit the server `.env` and recreate the container (`dock
 
 Login attempts are limited per IP in each server process (five attempts per 15 minutes, reset after success). The upstream proxy must replace forwarded IP headers. Limits reset on restart and are not shared between replicas.
 
-## 🔒 Private PDF-page practice · C19-1
+## 🔒 Private structured Reading · C19-1
 
-`Library → Information → 60-minute test → Automatic score → History`
+C19-1 provides selectable passages on the left and actual questions on the right, with independently scrolling panes. Only the current Part and its question navigator are displayed. Radios, matching dropdowns and inline completion blanks follow each group’s instructions. Selection tools support yellow highlights and notes in both panes; annotations use text offsets and persist with each attempt. Notes can be edited and deleted. Settings apply to both panes; mobile offers Passage/Questions tabs.
 
-C19-1 appears first; the two original practice tests remain below it. The private mode uses 13 page images, independent reading/answer panes, review flags, display settings, refresh recovery, and unlimited retakes.
+The information screen precedes the 60-minute timer. Review flags, answers, current question/Part, annotations and the deadline survive refresh in localStorage. Hide keeps the clock running; warnings appear at ten and five minutes. Submission asks for confirmation with unanswered/review counts, and automatically runs at zero. Results remain score-first, with confirmed answer/explanation reveal and unlimited retakes/history.
 
-| Setting | Behaviour |
-| --- | --- |
-| `PRIVATE_CONTENT_DIR=/private` | Compose mounts `/root/ielts-private:/private:ro` |
-| Files | `c19-test1/pages/reading-01.jpg` through `reading-13.jpg` |
-| Delivery | Session checked in the image route; private, no-store responses |
-| Scoring file | `/private/c19-test1/scoring.json` (host: `/root/ielts-private/c19-test1/scoring.json`); read only at runtime |
-| Scoring | Submit answers for automatic server scoring; results show score and right/wrong marks |
-| Reveal | Confirm **Reveal answers** to fetch answers and explanations |
-| Storage | Browser-only `ielts-mock:c19-1:` draft, result, and history keys |
+Private files stay outside the repository under `/root/ielts-private/c19-test1/`. Compose mounts the parent directory read-only at `/private`. `content.json` contains three sections with 14/13/13 sequential questions; `scoring.json` remains separate. Directories use mode 750 and files 640, readable by container group 1001. Source page images are retained privately but have no serving route.
 
-No book content is included in the repository, public assets, or image build. Keep the host directories readable by container group 1001. Clearing browser data removes your answers and history. Settings affect the answer pane; image colours stay unchanged.
+`GET /api/c19-1/content` checks the session itself and returns an explicit content-only projection with `Cache-Control: private, no-store`. The score and reveal routes remain authenticated and never bundle the key. Missing/invalid files return generic errors without logging their contents. There is no setup or answer-key upload UI.
 
-The interface follows the controls described in [official IELTS computer-test guidance](https://ielts.idp.com/about/which-test-do-i-take/computer-delivered-ielts/), without IELTS/Cambridge logos. It is an independent approximation, not an exact replica.
+For isolated verification, `C19_CONTENT_FILE` and `C19_SCORING_FILE` override runtime file paths. After `npm run build`, run `npx tsx checks/c19-browser-check.ts`. It owns a loopback server with synthetic content and credentials, tests the structured workflow and captures a dummy-only screenshot at `/root/screenshot-c19-test1-structured.png`. Set `PLAYWRIGHT_BROWSERS_PATH` when needed. Unit tests use synthetic data only; private validation stays outside Git. Never commit private content, screenshots containing it, or `.env`.
 
-`npx tsx checks/c19-browser-check.ts` starts its own isolated loopback test server after `npm run build`, with temporary dummy scoring data and generated placeholder pages under `.checks`. It never loads the site password or private data from the live instance. It covers scoring, confirmed explanations, API failures/retries, authentication, autosave and history, and captures only the library and information screens. Set `PLAYWRIGHT_BROWSERS_PATH` if using a non-default browser installation.
-
-Scoring responses contain only the score and right/wrong flags. Both scoring routes require a session and use private, no-store responses. Missing or invalid scoring data returns a generic unavailable message; answers remain available to retry. `C19_SCORING_FILE` can override the runtime file path for isolated tests. Unit tests use dummy data only.
+This is an independent approximation of the supplied official-interface descriptions, without IELTS/Cambridge logos. Exact official pixel dimensions are not verified. Printed page/answer-sheet references are preserved in instructions and explained on the information screen.
