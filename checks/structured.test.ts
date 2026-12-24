@@ -43,3 +43,18 @@ test('authenticated content response projects public fields and never the key', 
     assert.equal((await GET(request)).status, 503);
   } finally { delete process.env.C19_CONTENT_FILE; delete process.env.SITE_PASSWORD; delete process.env.SESSION_SECRET; await rm(dir, { recursive: true, force: true }); }
 });
+
+test('matching style and grouped multi-answer metadata retain numbered scoring slots', async () => {
+  const { matchingStyle, questionUnits } = await import('../lib/structured');
+  const content = syntheticContent();
+  const group = content.sections[0].groups[1];
+  assert.equal(matchingStyle(group), 'dropdown');
+  group.options = ['A','B'].map(value=>({value,text:value}));
+  assert.equal(matchingStyle(group), 'table');
+  group.matchingStyle = 'dropdown'; assert.equal(matchingStyle(group), 'dropdown');
+  const mcq = content.sections[2].groups.at(-1)!;
+  mcq.choose = 3; mcq.options = mcq.questions[0].options;
+  validateContent(content);
+  assert.deepEqual(questionUnits([mcq]), [{numbers:[38,39,40],label:'38-40'}]);
+  mcq.choose = 2; assert.throws(()=>validateContent(content));
+});

@@ -9,7 +9,7 @@ export type TestId = typeof TESTS[number]['id'];
 export const TYPES = ['multiple-choice', 'true-false-not-given', 'yes-no-not-given', 'matching', 'completion', 'short-answer'] as const;
 export type QuestionType = typeof TYPES[number];
 export interface Question { number: number; prompt: string; options?: string[]; answer: string; alternatives?: string[]; explanation?: string; evidence?: string }
-export interface QuestionGroup { instruction: string; type: QuestionType; options?: string[]; questions: Question[] }
+export interface QuestionGroup { matchingStyle?: 'table' | 'dropdown' | 'bank'; instruction: string; type: QuestionType; options?: string[]; questions: Question[] }
 export interface Section { id: string; title: string; instructions: string; passageTitle: string; passage: string; questionGroups: QuestionGroup[] }
 export interface TestContent { id: TestId; title: string; sections: Section[] }
 export const BUILT_IN_TESTS: Record<TestId, TestContent> = { 'practice-1': practice1 as TestContent, 'practice-2': practice2 as TestContent };

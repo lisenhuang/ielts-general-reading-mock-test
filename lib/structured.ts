@@ -2,7 +2,7 @@ export type TaskType = 'tfng' | 'ynng' | 'matching' | 'mcq' | 'completion' | 'sh
 export interface Option { value: string; text: string }
 export interface Block { kind: 'heading' | 'subheading' | 'paragraph' | 'list' | 'table'; text?: string; label?: string; items?: string[]; rows?: string[][] }
 export interface Question { number: number; prompt: string; options?: Option[] }
-export interface Group { type: TaskType; instruction: string; title?: string; options?: Option[]; questions: Question[]; blocks?: Block[] }
+export interface Group { matchingStyle?: 'table' | 'dropdown' | 'bank'; completionStyle?: 'text' | 'bank'; choose?: 2 | 3; reuseOptions?: boolean; type: TaskType; instruction: string; title?: string; options?: Option[]; questions: Question[]; blocks?: Block[] }
 export interface StructuredContent { sections: { blocks: Block[]; groups: Group[] }[] }
 export interface Annotation { id: string; anchor: string; start: number; end: number; note?: string }
 export const partFor = (number: number) => number <= 14 ? 0 : number <= 27 ? 1 : 2;
@@ -28,6 +28,10 @@ export function validateContent(value: unknown): asserts value is StructuredCont
     if (!Array.isArray(s.groups) || !s.groups.length || s.groups.flatMap(g => g.questions).length !== [14, 13, 13][si]) fail();
     s.groups.forEach(g => {
       if (!['tfng', 'ynng', 'matching', 'mcq', 'completion', 'short'].includes(g.type) || !nonempty(g.instruction) || !g.questions?.length) fail();
+      if (g.matchingStyle && !['table','dropdown','bank'].includes(g.matchingStyle)) fail();
+      if (g.completionStyle && !['text','bank'].includes(g.completionStyle)) fail();
+      if (g.choose && (g.type !== 'mcq' || ![2,3].includes(g.choose) || g.questions.length !== g.choose)) fail();
+      if ((g.matchingStyle === 'bank' || g.completionStyle === 'bank' || g.choose) && !g.options?.length) fail();
       if (g.blocks) blocks(g.blocks);
       g.questions.forEach(q => {
         if (q.number !== number++ || !nonempty(q.prompt)) fail();
@@ -44,3 +48,6 @@ export function validateContent(value: unknown): asserts value is StructuredCont
   });
   if (/ieltsxpress|watermark/i.test(JSON.stringify(c))) fail();
 }
+
+export function matchingStyle(g: Group) { return g.matchingStyle || ((g.options || g.questions[0].options)?.every(o => /^[A-Z]$/.test(o.value) && o.text.trim() === o.value) ? 'table' : 'dropdown'); }
+export function questionUnits(groups: Group[]) { return groups.flatMap(g => g.choose ? [{ numbers: g.questions.map(q=>q.number), label: `${g.questions[0].number}-${g.questions.at(-1)!.number}` }] : g.questions.map(q=>({numbers:[q.number],label:String(q.number)}))); }

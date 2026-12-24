@@ -6,8 +6,8 @@ export default async function Login({ searchParams }: { searchParams: Promise<{ 
   const params = await searchParams;
   return <main className="login-shell"><section className="login-card">
     <span className="eyebrow">READING ROOM</span>
-    <h1>Welcome back.</h1>
-    <p className="muted">Enter the password to log in.</p>
+    <h1>Candidate login</h1>
+    <p className="login-instruction">Enter the password to log in.</p>
     <form action="/api/login" method="post">
       <input type="hidden" name="next" value={safeDestination(params.next)} />
       <label htmlFor="password">Password</label>

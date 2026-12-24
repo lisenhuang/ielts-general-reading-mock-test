@@ -32,7 +32,7 @@ async function main() {
     expect(await page.locator('body').innerText()).not.toMatch(/json|loader|load your own|advanced/i);
     await expect(page.locator('input[type=file]')).toHaveCount(0);
   };
-  const jump = async (n: number) => page.locator('.question-nav button').nth(n - 1).click();
+  const jump = async (n: number) => { await page.getByRole('tab',{name:`Part ${n<=14?1:n<=27?2:3}`}).click(); await page.getByRole('button',{name:new RegExp(`^Question ${n},`)}).click(); };
   const selectText = async (locator: Locator) => {
     await locator.scrollIntoViewIfNeeded();
     await locator.evaluate(el => {
@@ -61,13 +61,13 @@ async function main() {
     expect(await page.locator('.passage-text').evaluate(el => getComputedStyle(el).fontSize)).toBe('20px');
     await expect(page.getByRole('button', { name: 'Previous question' })).toBeDisabled();
     await page.locator('#question-1').getByRole('radio', { name: 'FALSE', exact: true }).check();
-    await page.getByRole('checkbox', { name: 'Review' }).check();
+    await page.locator('.review-control').getByRole('checkbox').check();
     await expect(page.locator('.question-nav button').first()).toHaveClass(/answered current flagged/);
     expect(await page.locator('.question-nav button').first().evaluate(el => getComputedStyle(el).borderRadius)).toBe('50%');
     await page.locator('#question-2').getByRole('radio', { name: 'FALSE', exact: true }).check();
     await jump(5); await page.getByLabel('Answer for question 5', { exact: true }).fill(' address ');
-    await jump(9); await page.getByLabel('Answer for question 9', { exact: true }).selectOption('C');
-    await expect(page.locator('.shared-options')).toBeVisible();
+    await jump(9); await page.getByLabel('Question 9, C', { exact: true }).check();
+    await expect(page.locator('.matching-table thead')).toContainText('ABC');
     await jump(12); await page.locator('#question-12').getByRole('radio').nth(1).check();
     await jump(14); await page.getByLabel('Answer for question 14', { exact: true }).fill('14:35');
     await page.getByRole('button', { name: 'Next question' }).click();
@@ -76,7 +76,7 @@ async function main() {
     await expect(page.locator('.question-nav button').nth(13)).toHaveAttribute('aria-current', 'step');
     await jump(32); await page.locator('#question-32').getByRole('radio', { name: 'YES', exact: true }).check();
     await page.locator('#question-32').getByRole('button', { name: 'Clear answer' }).click();
-    await expect(page.locator('.question-nav button').nth(31)).not.toHaveClass(/answered/);
+    await expect(page.getByRole('button',{name:/^Question 32,/})).not.toHaveClass(/answered/);
     await page.locator('#question-32').getByRole('radio', { name: 'YES', exact: true }).check();
     await jump(40); await expect(page.getByRole('button', { name: 'Next question' })).toBeDisabled();
     await jump(1);
@@ -136,7 +136,7 @@ async function main() {
     const deadline = await page.evaluate(() => JSON.parse(localStorage.getItem('ielts-mock:progress:practice-1')!).deadline);
     await page.reload(); await page.getByRole('button', { name: 'Resume test' }).click();
     await expect(page.locator('#question-1').getByRole('radio', { name: 'FALSE', exact: true })).toBeChecked();
-    await expect(page.getByRole('checkbox', { name: 'Review' })).toBeChecked();
+    await expect(page.locator('.review-control').getByRole('checkbox')).toBeChecked();
     await expect(page.locator('.passage-notes')).toContainText('Check this passage');
     expect(await page.evaluate(() => JSON.parse(localStorage.getItem('ielts-mock:progress:practice-1')!).deadline)).toBe(deadline);
     await page.locator('.passage-text mark').click(); await page.getByRole('button', { name: 'Clear all', exact: true }).click();

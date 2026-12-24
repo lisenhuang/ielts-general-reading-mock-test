@@ -22,12 +22,12 @@ async function main() {
       expect(r.status()).toBe(401); expect(r.headers()['cache-control']).toBe('private, no-store'); expect(Object.keys(await r.json())).toEqual(['error']);
     }
     await guest.dispose();
-    const context = await browser.newContext({viewport:{width:1440,height:1000}});
+    const context = await browser.newContext({viewport:{width:1440,height:1000},hasTouch:true});
     const page = await context.newPage(), errors:string[]=[];
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base); await expect(page).toHaveURL(/login/);
     await page.getByLabel('Password').fill(password); await page.getByRole('button',{name:'Log in',exact:true}).click();
-    await expect(page.locator('.test-card')).toHaveCount(2);
+    await expect(page.locator('.test-card')).toHaveCount(2); await page.screenshot({path:'/root/screenshot-ielts-homepage.png',fullPage:true});
     const api = await context.request.get(`${base}/api/c19-1/content`);
     expect(api.status()).toBe(200); expect(api.headers()['cache-control']).toBe('private, no-store');
     expect((await api.json()).sections.flatMap((s:any)=>s.groups.flatMap((g:any)=>g.questions))).toHaveLength(40);
@@ -64,7 +64,7 @@ async function main() {
     expect(await page.locator('.c19-answer-pane').evaluate(el=>el.scrollTop)).toBe(scroll); expect((await page.locator('.test-navigation').boundingBox())!.y).toBe(navY);
     await page.getByRole('tab',{name:'Part 2'}).click(); await expect(page.locator('.question-nav button')).toHaveCount(13); await expect(page.getByRole('radio',{name:'TRUE',exact:true})).toHaveCount(0);
     await page.getByLabel('Answer for question 15',{exact:true}).fill('alpha');
-    await expect(page.locator('.structured-gap').first()).toContainText('15');
+    await expect(page.getByLabel('Answer for question 15',{exact:true})).toHaveAttribute('placeholder','15');
     await page.getByLabel('Answer for question 27',{exact:true}).fill('alpha');
     await page.getByRole('button',{name:'Next question',exact:true}).click(); await expect(page.getByRole('tab',{name:'Part 3'})).toHaveAttribute('aria-selected','true');
     await page.getByRole('button',{name:'Previous question',exact:true}).click(); await expect(page.getByRole('tab',{name:'Part 2'})).toHaveAttribute('aria-selected','true');
@@ -87,11 +87,11 @@ async function main() {
     await select('p0-1'); await page.getByRole('button',{name:'Highlight',exact:true}).click();
     await page.locator('.c19-answer-pane').evaluate(el => { el.scrollTop = 100; });
     await page.screenshot({path:'/root/screenshot-c19-test1-structured.png'});
-    await page.getByRole('button',{name:'Submit test',exact:true}).click(); await expect(page.getByRole('dialog')).toContainText('6 of 40'); await expect(page.getByRole('dialog')).toContainText('1 marked for review');
+    await page.getByRole('button',{name:'Finish section',exact:true}).click(); await expect(page.getByRole('dialog')).toContainText('6 of 40'); await expect(page.getByRole('dialog')).toContainText('1 marked for review');
     await page.route('**/api/c19-1/score',route=>route.fulfill({status:503,json:{error:'Dummy failure'}}),{times:1});
     await page.getByRole('button',{name:'Confirm submission'}).click(); await expect(page.locator('.c19-notice[role=alert]')).toContainText('Please retry');
     expect(await page.evaluate(()=>localStorage.getItem('ielts-mock:c19-1:draft'))).not.toBeNull();
-    await page.getByRole('button',{name:'Submit test',exact:true}).click(); await page.getByRole('button',{name:'Confirm submission'}).click();
+    await page.getByRole('button',{name:'Finish section',exact:true}).click(); await page.getByRole('button',{name:'Confirm submission'}).click();
     await expect(page.getByRole('heading',{name:'5/40',exact:true})).toBeVisible(); await expect(page.locator('.c19-wrong')).toHaveCount(35);
     expect(await page.locator('.c19-wrong').first().evaluate(el=>getComputedStyle(el).color)).toBe('rgb(183, 25, 25)');
     await expect(page.locator('.c19-explanation')).toHaveCount(0);
@@ -100,10 +100,67 @@ async function main() {
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(1);
     await page.getByRole('button',{name:'Retake',exact:true}).click(); await page.getByRole('button',{name:'Start test'}).click(); await expect(page.locator('mark')).toHaveCount(0);
     async function deadline(ms:number) { await page.evaluate(ms=>{const key='ielts-mock:c19-1:draft';const d=JSON.parse(localStorage.getItem(key)!);d.deadline=Date.now()+ms;localStorage.setItem(key,JSON.stringify(d));},ms);await page.reload(); }
-    await deadline(599000); await expect(page.getByRole('status')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
-    await deadline(299000); await expect(page.getByRole('status')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
+    await deadline(599000); await expect(page.locator('.c19-notice[role=status]')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
+    await deadline(299000); await expect(page.locator('.c19-notice[role=status]')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
     await deadline(3000); await page.getByRole('button',{name:'Hide',exact:true}).click(); await expect(page.getByRole('heading',{name:'0/40',exact:true})).toBeVisible({timeout:8000});
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(2); expect(errors).toEqual([]);
+    // Extended components use exclusively invented content, including styles absent from C19-1.
+    const advanced = syntheticContent();
+    const matching = advanced.sections[0].groups[1];
+    matching.matchingStyle = 'table'; matching.options = ['A','B','C'].map(value=>({value,text:value}));
+    advanced.sections[0].blocks[1].label='A';
+    const bank = advanced.sections[1].groups[0]; advanced.sections[1].groups.splice(1,0,{...bank,questions:bank.questions.slice(2)}); bank.questions=bank.questions.slice(0,2); bank.completionStyle='bank';
+    bank.options = Array.from({length:4},(_,i)=>({value:String.fromCharCode(65+i),text:`Invented phrase ${i+1}`}));
+    bank.blocks=[{kind:'paragraph',text:bank.questions.map(q=>`Dummy summary {{${q.number}}}.`).join(' ')}];
+    const last=advanced.sections[2].groups.pop()!;
+    advanced.sections[2].groups.push({...last,choose:2,options:last.questions[0].options,questions:last.questions.slice(0,2)},{...last,questions:last.questions.slice(2)});
+    await page.route('**/api/c19-1/content',r=>r.fulfill({json:advanced}));
+    await page.goto(base); await page.evaluate(()=>localStorage.clear()); await page.goto(`${base}/c19-1`); await page.getByRole('button',{name:'Start test'}).click();
+    const divider=page.getByRole('separator');
+    await divider.focus(); await page.keyboard.press('ArrowRight'); await expect(divider).toHaveAttribute('aria-valuenow','52');
+    const box=(await divider.boundingBox())!; await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await page.mouse.down(); await page.mouse.move(box.x+110,box.y+box.height/2,{steps:8}); await page.mouse.up();
+    expect(Number(await divider.getAttribute('aria-valuenow'))).toBeGreaterThan(55);
+    const ratio=await divider.getAttribute('aria-valuenow'); await page.reload(); await expect(divider).toHaveAttribute('aria-valuenow',ratio!);
+    await divider.dblclick(); await expect(divider).toHaveAttribute('aria-valuenow','50');
+    const touch = await context.newCDPSession(page); const handle=(await divider.boundingBox())!;
+    await touch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x:handle.x+handle.width/2,y:handle.y+100}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:handle.x+95,y:handle.y+100}]});
+    await touch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    expect(Number(await divider.getAttribute('aria-valuenow'))).toBeGreaterThan(53); await touch.detach(); await divider.dblclick();
+    await page.getByLabel('Question 2, B',{exact:true}).check(); await expect(page.locator('.selected-cell')).toHaveCount(1);
+    await expect(page.getByRole('tab',{name:'Part 1'})).toContainText('1 of 14');
+    await expect(page.locator('.paragraph-label')).toHaveText('A'); await expect(page.locator('.save-status')).toHaveText('✓ Saved');
+    await page.screenshot({path:'/root/screenshot-c19-test1-structured.png'});
+    await page.getByRole('tab',{name:'Part 2'}).click();
+    const chipA=page.getByRole('button',{name:'A — Invented phrase 1',exact:true});
+    await chipA.dragTo(page.getByRole('button',{name:'Blank 15',exact:true}));
+    await expect(page.getByLabel('Answer for question 15',{exact:true})).toHaveValue('A'); await expect(chipA).toBeDisabled();
+    await page.getByRole('button',{name:'Blank 15, A',exact:true}).click(); await expect(chipA).toBeEnabled();
+    await chipA.tap(); await expect(chipA).toHaveAttribute('aria-pressed','true'); await page.getByRole('button',{name:'Blank 16',exact:true}).tap(); await page.screenshot({path:'.checks/bank-touch.png'}); await expect(page.getByLabel('Answer for question 16',{exact:true})).toHaveValue('A');
+    await page.getByRole('button',{name:'Blank 16, A',exact:true}).dragTo(page.getByLabel('Phrase bank',{exact:true})); await expect(chipA).toBeEnabled();
+    await page.getByRole('button',{name:'Blank 15',exact:true}).focus(); await page.keyboard.press('b'); await expect(page.getByLabel('Answer for question 15',{exact:true})).toHaveValue('B');
+    await page.getByLabel('Answer for question 16',{exact:true}).selectOption('C');
+    await page.getByRole('tab',{name:'Part 3'}).click();
+    await page.getByRole('button',{name:'Question 38-39',exact:true}).click();
+    await expect(page.locator('.question-nav button')).toHaveCount(12);
+    const choices=page.locator('.choose-multiple .choice-row input[type=checkbox]');
+    await choices.nth(0).check(); await choices.nth(1).check(); await expect(choices.nth(2)).toBeDisabled();
+    await expect(page.locator('.choose-multiple')).toContainText('Limit reached');
+    await expect(page.getByRole('button',{name:'Question 38-39',exact:true})).toHaveClass(/answered/);
+    await expect(page.getByRole('tab',{name:'Part 3'})).toContainText('2 of 13');
+    await page.getByRole('button',{name:'Next question',exact:true}).click(); await expect(page.getByRole('button',{name:'Question 40',exact:true})).toHaveAttribute('aria-current','step');
+    await page.getByRole('button',{name:'Previous question',exact:true}).click(); await expect(page.getByRole('button',{name:'Question 38-39',exact:true})).toHaveAttribute('aria-current','step');
+    await choices.nth(0).uncheck(); await choices.nth(2).check();
+    await page.reload(); await expect(choices.nth(1)).toBeChecked(); await expect(choices.nth(2)).toBeChecked();
+    expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ielts-mock:c19-1:draft')!).answers.slice(37,39))).toEqual(['B','C']);
+    const single=advanced.sections[2].groups.pop()!; const multi=advanced.sections[2].groups.at(-1)!; multi.choose=3; multi.questions.push(...single.questions);
+    await page.reload(); await expect(page.locator('.choose-multiple')).toContainText('Choose THREE letters');
+    await choices.nth(0).check(); await expect(choices.nth(3)).toBeDisabled();
+    await expect(page.getByRole('button',{name:'Question 38-40',exact:true})).toHaveClass(/answered/);
+    await expect(page.getByRole('tab',{name:'Part 3'})).toContainText('3 of 13');
+    await page.getByRole('button',{name:'Pause',exact:true}).click(); await page.getByRole('button',{name:'Resume',exact:true}).click();
+    await page.getByRole('button',{name:'Exit',exact:true}).click(); await expect(page.locator('.test-card')).toHaveCount(2);
+    expect(errors).toEqual([]);
     // Exercise the existing independent practice player against the same isolated server.
     await page.goto(base); await page.locator('.test-card').first().getByRole('button',{name:'Start',exact:false}).click();
     await expect(page.locator('.exam-information')).toBeVisible();
@@ -112,7 +169,7 @@ async function main() {
       const code = await new Promise<number | null>(resolve => regression.once('exit', resolve));
       expect(code).toBe(0);
     }
-    console.log('PASS: synthetic C19 browser coverage: auth/API, typed questions, parts, navigation, autosave, annotations, notes CRUD, settings, hide, help, full screen, mobile, scoring/retry/reveal/history, timer warnings and auto-submit. Original practice info opens.');
+    console.log('PASS: synthetic C19 browser coverage: auth/API, typed questions, parts, navigation, autosave, annotations, notes CRUD, settings, hide, help, full screen, mobile, scoring/retry/reveal/history, timer warnings and auto-submit. Matching table, phrase drag/return, touch fallback, keyboard input, choose-two/three limits, grouped navigator, counts and mouse/touch/keyboard divider pass. Original practice regression passes.');
   } finally {await browser.close();server.kill('SIGTERM');await new Promise<void>(r=>{if(server.exitCode!==null)r();else server.once('exit',()=>r());});await rm(dir,{recursive:true,force:true});}
 }
 main().catch(error=>{console.error(error);process.exitCode=1;});
