@@ -22,6 +22,6 @@ export async function privateReveal(request: NextRequest, id: PrivateTestId) {
   if (!await verifySession(request.cookies.get(SESSION_COOKIE)?.value)) return NextResponse.json({ error: 'Please log in.' }, { status: 401, headers });
   try {
     const entries = await readScoring(id);
-    return NextResponse.json({ answers: entries.map(entry => ({ answer: entry.accepted[0], explanation: entry.explanation })) }, { headers });
+    return NextResponse.json({ answers: entries.map(entry => ({ answer: entry.accepted[0], explanation: entry.explanation, evidence: entry.evidence })) }, { headers });
   } catch { return NextResponse.json({ error: 'Answers are temporarily unavailable. Please try again.' }, { status: 503, headers }); }
 }

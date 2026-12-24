@@ -1,11 +1,12 @@
 import 'server-only';
+import type { Evidence } from './evidence';
 import { privateTests, type PrivateTestId } from './private-tests';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export const scoringHeaders = { 'Cache-Control': 'private, no-store' };
 export const MAX_ANSWER_LENGTH = 500;
-export interface ScoringEntry { accepted: string[]; explanation: string }
+export interface ScoringEntry { accepted: string[]; explanation: string; evidence?: Evidence }
 
 export function normalizeAnswer(value: string): string {
   return value.toLowerCase().replace(/[‘’]/g, "'")

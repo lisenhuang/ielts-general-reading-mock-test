@@ -1,21 +1,15 @@
 'use client';
-import { createContext, useContext } from 'react';
-export interface ReviewAnswer { answer: string; explanation: string; accepted?: string[] }
-export interface ReviewData { answers: ReviewAnswer[]; selected: string[]; wrong: number[]; evidence?: { section: number; blockIndex: number } }
+import { createContext, useContext, useState } from 'react';
+import type { Evidence } from '@/lib/evidence';
+export interface ReviewAnswer { answer: string; explanation: string; accepted?: string[]; evidence?: Evidence }
+export interface ReviewData { answers: ReviewAnswer[]; selected: string[]; wrong: number[]; evidence?: Evidence; locate?: (number:number)=>void; clear?:()=>void; locateVersion?:number }
 export const ReviewContext = createContext<ReviewData | null>(null);
 export function useReview() { return useContext(ReviewContext); }
-export function optionReview(data: ReviewData | null, numbers: number[], value: string) {
-  if (!data) return '';
-  const equal = (a: string, b: string) => a.trim().toLowerCase() === b.trim().toLowerCase();
-  const correct = numbers.some(n => (!data.wrong.includes(n) && equal(data.selected[n-1], value)) || [data.answers[n-1].answer, ...(data.answers[n-1].accepted || [])].some(a => equal(a,value)));
-  const selected = numbers.some(n => equal(data.selected[n-1], value));
-  return `${correct ? 'review-correct-option' : ''} ${selected ? correct ? 'review-selected-correct' : 'review-selected-wrong' : ''}`;
-}
+export {optionReview} from '@/lib/review';
 export function ReviewFeedback({ number }: { number: number }) {
-  const data = useReview();
-  if (!data) return null;
-  const entry = data.answers[number-1];
-  return <span className="review-feedback"><details><summary>解析 Explanation <span className="sr-only">for question {number}</span></summary><span className={data.wrong.includes(number) ? 'review-wrong' : 'review-right'}>Your answer: {data.selected[number-1] || '(blank)'} {data.wrong.includes(number) ? '✗' : '✓'}</span><span className="review-right">Correct answer: {entry.answer}</span><span>{entry.explanation || 'No explanation available for this saved attempt.'}</span></details></span>;
+ const data=useReview(); const [open,setOpen]=useState(false);
+ if(!data)return null;
+ const entry=data.answers[number-1];
+ return <span className="review-feedback"><details onToggle={e=>setOpen(e.currentTarget.open)}><summary>解析 Explanation <span className="sr-only">for question {number}</span></summary>{open&&<><span className={data.wrong.includes(number)?'review-wrong':'review-right'}>Your answer: {data.selected[number-1]||'(blank)'} {data.wrong.includes(number)?'✗':'✓'}</span><span className="review-right">Correct answer: {entry.answer}</span><span>{entry.explanation||'No explanation available for this saved attempt.'}</span>{entry.evidence&&<>{entry.evidence.kind==='absence'&&<span>The passage does not mention this information. The nearest relevant paragraph is shown.</span>}<button onClick={()=>data.locate?.(number)}>{entry.evidence.kind==='absence'?'📍 Show relevant paragraph · 查看相关段落':'📍 Show in passage · 在原文中定位'}</button>{data.evidence&&<button onClick={data.clear}>Clear highlight · 清除高亮</button>}</>}</>}</details></span>;
 }
-
-export function selectedReview(data: ReviewData | null, number: number) { return data ? data.wrong.includes(number) ? "review-selected-wrong" : "review-selected-correct" : ""; }
+export function selectedReview(data: ReviewData | null, number: number) { return data ? data.wrong.includes(number) ? 'review-selected-wrong' : 'review-selected-correct' : ''; }

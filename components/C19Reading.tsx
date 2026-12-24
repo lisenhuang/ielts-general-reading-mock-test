@@ -1,8 +1,9 @@
 'use client';
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
-import { annotationSegments, partFor, matchingStyle, type Annotation, type Block, type StructuredContent } from '@/lib/structured';
+import { partFor, matchingStyle, type Annotation, type Block, type StructuredContent } from '@/lib/structured';
 import type { C19Draft } from '@/lib/c19';
 import Modal from './Modal';
+import { locatedSegments } from '@/lib/evidence';
 import { useReview, ReviewFeedback } from './ReviewFeedback';
 import Divider, { usePaneRatio } from './Divider';
 import { MatchingTable, ChooseMultiple, OptionBank, RadioQuestion, CompletionInput, MatchingDropdown, ShortAnswer } from './QuestionTypes';
@@ -24,6 +25,7 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
     setSelection(null);
   }, [draft.current]);
   useEffect(() => { root.current?.querySelector('.c19-passage')?.scrollTo(0, 0); }, [part]);
+  useEffect(()=>{if(!reviewData?.evidence)return;const frame=requestAnimationFrame(()=>{const pane=root.current?.querySelector<HTMLElement>('.c19-passage');const mark=pane?.querySelector<HTMLElement>('mark.located-evidence');if(pane&&mark){const a=pane.getBoundingClientRect(),b=mark.getBoundingClientRect();pane.scrollTo({top:pane.scrollTop+b.top-a.top-pane.clientHeight/2+Math.min(b.height,pane.clientHeight)/2,behavior:'instant'});}});return()=>cancelAnimationFrame(frame);},[part,mobile,reviewData?.locateVersion]);
   function capture() {
     if (reviewData) return;
     const sel = window.getSelection();
@@ -48,7 +50,9 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
     setSelection(null); window.getSelection()?.removeAllRanges();
   }
   function text(value: string, anchor: string): ReactNode {
-    return <span data-anchor={anchor}>{annotationSegments(value, annotations.filter(a => a.anchor === anchor)).map(seg => seg.marked ? <mark className={annotations.some(a => a.anchor === anchor && a.start <= seg.start && a.end >= seg.end && a.note) ? 'has-note' : ''} key={seg.start} title={annotations.find(a => a.anchor === anchor && a.start <= seg.start && a.end >= seg.end && a.note)?.note}>{seg.text}</mark> : <span key={seg.start}>{seg.text}</span>)}</span>;
+    const e=reviewData?.evidence;
+    const located=e&&anchor===`p${e.section}-${e.blockIndex}`?e:undefined;
+    return <span data-anchor={anchor}>{locatedSegments(value,annotations.filter(a=>a.anchor===anchor),located).map(seg=><span key={seg.start}>{seg.located?<mark key={reviewData?.locateVersion} className={`located-evidence ${seg.annotation?'has-note':''}`} title={seg.annotation?.note}>{seg.text}</mark>:seg.annotation?<mark className={seg.annotation.note?'has-note':''} title={seg.annotation.note}>{seg.text}</mark>:seg.text}</span>)}</span>;
   }
   function answer(n: number, value: string) { setSelection(null); const current = latest.current; const answers = [...current.answers]; answers[n - 1] = value; update({ ...current, current: n, answers }); }
   function focus(n: number) { if (latest.current.current !== n) update({ ...latest.current, current: n }); }
@@ -62,7 +66,7 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
       if (b.kind === 'subheading') return <h3 key={key}>{body}</h3>;
       if (b.kind === 'list') return <ul key={key}>{b.items!.map((item, j) => <li key={j}>{render(item, `${key}-${j}`)}</li>)}</ul>;
       if (b.kind === 'table') return <div className="structured-table" key={key}><table><tbody>{b.rows!.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k}>{render(cell, `${key}-${j}-${k}`)}</td>)}</tr>)}</tbody></table></div>;
-      return <p key={key} className={prefix === `p${part}` && reviewData?.evidence?.section === part && reviewData.evidence.blockIndex === i ? "evidence-highlight" : undefined}>{b.label && <strong className="paragraph-label">{b.label}</strong>}{body}</p>;
+      return <p key={key}>{b.label && <strong className="paragraph-label">{b.label}</strong>}{body}</p>;
     });
   }
   const section = content.sections[part];
@@ -72,7 +76,7 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
     {g.choose ? <ChooseMultiple group={g} answers={draft.answers} disabled={busy} render={text} review={review} setAnswers={values => { const d=latest.current; const answers=[...d.answers]; g.questions.forEach((q,i)=>{answers[q.number-1]=values[i] || '';}); update({...d,answers,current:g.questions[0].number}); }} /> : (g.matchingStyle === 'bank' || g.completionStyle === 'bank') ? <OptionBank group={g} answers={draft.answers} disabled={busy} answer={answer} render={text} review={review}>{g.blocks ? gap=><div className="completion-block">{blocks(g.blocks!,`g${part}-${gi}`,true,gap)}</div> : g.type === 'completion' ? gap=><ul>{g.questions.map(q=><li key={q.number}>{inline(q.prompt,`q${q.number}`,gap)}</li>)}</ul> : undefined}</OptionBank> : g.type === 'matching' && matchingStyle(g) === 'table' ? <MatchingTable group={g} answers={draft.answers} disabled={busy} answer={answer} render={text} review={review} /> : g.blocks ? <div className="completion-block">{blocks(g.blocks, `g${part}-${gi}`, true)}</div> : g.questions.map(q => <div data-question={q.number} key={q.number} className={`structured-question ${draft.current === q.number ? 'active-question' : ''}`} onFocus={() => focus(q.number)}>
       {g.type === 'completion' ? <ul className="sentence-completion"><li>{inline(q.prompt, `q${q.number}`)}</li></ul> : <><div className="structured-stem"><strong>{q.number}</strong><p>{text(q.prompt, `q${q.number}`)}</p>{review(q.number)}</div>
       {['mcq', 'tfng', 'ynng'].includes(g.type) ? <RadioQuestion lettered={g.type === 'mcq' && (q.options || g.options)?.every(o=>/^[A-Z]$/.test(o.value))} number={q.number} options={q.options || g.options || (g.type === 'tfng' ? ['TRUE','FALSE','NOT GIVEN'] : ['YES','NO','NOT GIVEN']).map(value=>({value,text:value}))} value={draft.answers[q.number-1]} disabled={busy} onChange={v=>answer(q.number,v)} render={text} /> : g.type === 'matching' ? <MatchingDropdown number={q.number} options={(q.options || g.options)!} value={draft.answers[q.number-1]} disabled={busy} onChange={v=>answer(q.number,v)} /> : <ShortAnswer number={q.number} value={draft.answers[q.number-1]} disabled={busy} focus={()=>focus(q.number)} answer={v=>answer(q.number,v)} />}</>}
-    </div>)}{reviewData && <div className="correct-answers-strip">正确答案： {g.questions.map(q=><span key={q.number}>{q.number}、<strong>{reviewData.answers[q.number-1].answer.replace(/^([A-Z]) [—–-] .+$/, '$1')}</strong></span>)}</div>}</article>)}
+    </div>)}</article>)}
     {annotations.some(a => a.note) && <aside className="passage-notes"><h2>My notes</h2>{annotations.filter(a => a.note).map(a => <div key={a.id}><p>{a.note}</p><small>{a.anchor.startsWith('p') ? 'Passage' : 'Questions'} · selected text</small><div><button onClick={() => { setEditing(a); setNote(a.note || ''); }}>Edit note</button><button onClick={() => persist(annotations.filter(x => x.id !== a.id))}>Delete note</button></div></div>)}</aside>}
     </section></div>
     {selection && <div role="toolbar" aria-label="Selection tools" className="selection-toolbar" style={{ left: selection.x, top: selection.y }} onMouseDown={e => e.preventDefault()}><button onClick={() => add()}>Highlight</button><button onClick={() => { setEditing('new'); setNote(''); }}>Notes</button><button onClick={() => { persist(annotations.filter(a => !selection.anchors.some(s => s.anchor === a.anchor && s.start < a.end && s.end > a.start))); setSelection(null); }}>Clear</button><button onClick={() => { persist([]); setSelection(null); }}>Clear all</button><button aria-label="Dismiss selection tools" onClick={() => setSelection(null)}>×</button></div>}

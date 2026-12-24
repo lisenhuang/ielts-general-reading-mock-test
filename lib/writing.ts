@@ -1,7 +1,7 @@
 import type { Annotation } from './structured';
 export const writingTests = Object.fromEntries([19, 18].flatMap(book => [1, 2, 3, 4].map(testNumber => {
   const id = `c${book}-writing-${testNumber}`;
-  return [id, { id, book, testNumber, directory: `c${book}-test${testNumber}`, title: `Cambridge IELTS ${book} — General Training Writing — Test ${testNumber} (C${book} Writing ${testNumber})`, available: book !== 19 || testNumber < 3 }];
+  return [id, { id, book, testNumber, directory: `c${book}-test${testNumber}`, title: `Cambridge IELTS ${book} — General Training Writing — Test ${testNumber} (C${book} Writing ${testNumber})`, available: true }];
 }))) as Record<string, {id:string; book:number; testNumber:number; directory:string; title:string; available:boolean}>;
 export const writingIds = Object.keys(writingTests);
 export const isWritingId = (id:string) => Object.prototype.hasOwnProperty.call(writingTests, id);
