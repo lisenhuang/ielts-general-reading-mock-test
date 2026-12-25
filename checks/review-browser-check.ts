@@ -1,3 +1,4 @@
+import { startFromInformation, checkLibraryInformation } from './start-flow';
 import { chromium, expect, request } from '@playwright/test';
 import { mkdtemp, mkdir, writeFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -26,16 +27,17 @@ async function main() {
   const errors:string[]=[];page.on('pageerror',e=>errors.push(e.message));let reveals=0;page.on('request',r=>{if(r.url().endsWith('/reveal'))reveals++;});
   expect((await ctx.request.post(`${base}/api/login`,{form:{password},maxRedirects:0})).status()).toBe(303);
   await page.goto(base);await expect(page.locator('.c19-card')).toHaveCount(8);
-  for(const [index,id] of privateTestIds.entries()) {const card=page.locator('.c19-card').nth(index);await expect(card).toContainText(id.toUpperCase());await expect(card.getByRole('link',{name:'Start'})).toHaveAttribute('href',`/${id}?fresh=1`);await expect(card.getByRole('link',{name:'History'})).toHaveAttribute('href',`/${id}?view=history`);}
+  for(const [index,id] of privateTestIds.entries()) {const card=page.locator('.c19-card').nth(index);await expect(card).toContainText(id.toUpperCase());await expect(card.getByRole('link',{name:'Start'})).toHaveAttribute('href',`/${id}/info`);await expect(card.getByRole('link',{name:'History'})).toHaveAttribute('href',`/${id}?view=history`);}
   await expect(page.locator('.private-book h2')).toHaveText(['Cambridge IELTS 19','Cambridge IELTS 18']);await expect(page.locator('.test-card,.original-heading')).toHaveCount(0);
   await page.screenshot({path:join(process.cwd(),'screenshot-test-list.png'),fullPage:true});
   await page.setViewportSize({width:390,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.setViewportSize({width:1440,height:1000});
   for(const id of ['c19-5','c18-5','unknown','constructor']) {expect((await ctx.request.get(`${base}/${id}`)).status()).toBe(404);for(const endpoint of ['content','score','reveal']){const url=`${base}/api/${id}/${endpoint}`;expect((endpoint==='content'?await ctx.request.get(url):await ctx.request.post(url)).status()).toBe(404);}}
+  await checkLibraryInformation(page,base,privateTestIds,'.c19-card');
   for(const id of privateTestIds) {
    const c=await ctx.request.get(`${base}/api/${id}/content`);expect(c.status()).toBe(200);expect(c.headers()['cache-control']).toBe('private, no-store');expect((await c.json()).sections.flatMap((s:any)=>s.groups.flatMap((g:any)=>g.questions))).toHaveLength(40);
    const scored=await ctx.request.post(`${base}/api/${id}/score`,{data:{answers:keys}});expect(scored.status()).toBe(200);expect(scored.headers()['cache-control']).toBe('private, no-store');expect(await scored.json()).toEqual({score:40,correct:Array(40).fill(true)});
    const revealed=await ctx.request.post(`${base}/api/${id}/reveal`);expect(revealed.status()).toBe(200);expect(revealed.headers()['cache-control']).toBe('private, no-store');expect((await revealed.json()).answers.map((a:any)=>a.answer)).toEqual(keys);
-   await page.goto(`${base}/${id}`);await expect(page.locator('.test-identity')).toContainText(`Test ${privateTests[id].testNumber}`);await expect(page.locator('.question-nav button')).toHaveCount(14);
+   await page.goto(`${base}/${id}/info`);await startFromInformation(page);await expect(page.locator('.test-identity')).toContainText(`Test ${privateTests[id].testNumber}`);await expect(page.locator('.question-nav button')).toHaveCount(14);
    await page.getByRole('radiogroup',{name:'Answer for question 1',exact:true}).getByRole('radio',{name:'TRUE',exact:true}).check();
    await page.getByRole('radiogroup',{name:'Answer for question 2',exact:true}).getByRole('radio',{name:'FALSE',exact:true}).check();
    await page.getByLabel('Question 3, B',{exact:true}).check();
@@ -47,9 +49,9 @@ async function main() {
    await expect(page.locator('.correct-answers-strip,.review-correct-option')).toHaveCount(0);await expect(page.locator('.review-summary')).toContainText('Total 40');
    if(id!=='c19-1' && id!=='c18-1') {
     await page.getByRole('button',{name:'History',exact:true}).click();await expect(page.locator('tbody tr')).toHaveCount(1);await page.getByRole('button',{name:'View review',exact:true}).click();await expect(page.locator('.review-summary')).toContainText('Correct 1');
-    await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.locator('input:checked')).toHaveCount(0);continue;
+    await page.getByRole('button',{name:'Try again',exact:true}).click();await startFromInformation(page);await expect(page.locator('input:checked')).toHaveCount(0);continue;
    }
-   await page.getByRole('button',{name:'Try again',exact:true}).click();await expect(page.locator('input:checked')).toHaveCount(0);
+   await page.getByRole('button',{name:'Try again',exact:true}).click();await startFromInformation(page);await expect(page.locator('input:checked')).toHaveCount(0);
    // Seed only candidate responses, then submit through the real dummy scoring route.
    await page.evaluate(({id,keys})=>{const k=`ielts-mock:${id}:draft`;const d=JSON.parse(localStorage.getItem(k)!);d.answers=keys.map((a:string,i:number)=>i%2===0?a:i<2?'FALSE':i===37?'C':'B');localStorage.setItem(k,JSON.stringify(d));},{id,keys});
    await page.reload();await page.getByRole('button',{name:'Finish section',exact:true}).click();await page.getByRole('button',{name:'Confirm submission'}).click();await expect(page.locator('.review-summary')).toContainText('Correct 20');
@@ -79,8 +81,8 @@ async function main() {
   for(const [index,id] of privateTestIds.entries()) {const stats=page.locator('.c19-card').nth(index).locator('.card-stats strong');await expect(stats).toHaveText(id==='c19-1'||id==='c18-1'?['2','20/40','20/40']:['1','1/40','1/40']);}
   await page.screenshot({path:join(process.cwd(),'screenshot-test-list.png'),fullPage:true});
   // Fresh Start preserves the outgoing draft and never opens the latest result.
-  const id='c19-1';await page.goto(`${base}/${id}`);await page.getByRole('radiogroup',{name:'Answer for question 1',exact:true}).getByRole('radio',{name:'FALSE',exact:true}).check();
-  await page.goto(base);const card=page.locator('.c19-card').first();await expect(card.getByRole('link',{name:'Resume',exact:true})).toBeVisible();await card.getByRole('link',{name:'Start'}).click();
+  const id='c19-1';await page.goto(`${base}/${id}/info`);await startFromInformation(page);await page.getByRole('radiogroup',{name:'Answer for question 1',exact:true}).getByRole('radio',{name:'FALSE',exact:true}).check();
+  await page.goto(base);const card=page.locator('.c19-card').first();await expect(card.getByRole('link',{name:'Resume',exact:true})).toBeVisible();await card.getByRole('link',{name:'Start'}).click();await startFromInformation(page);
   await expect(page.locator('input:checked')).toHaveCount(0);await expect(page.getByRole('timer')).toHaveText(/^(60:00|59:5[89])$/);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('ielts-mock:c19-1:draft-backup')!).answers[0])).toBe('FALSE');
   await page.goto(`${base}/${id}?view=history`);await page.getByRole('button',{name:'View review'}).last().click();expect((await page.locator('.review-feedback details').allTextContents()).join(' ')).not.toContain('Correct answer:');

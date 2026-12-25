@@ -24,7 +24,7 @@ export default function Writing({testId}:{testId:string}) {
  useEffect(()=>{
    try{const h=JSON.parse(localStorage.getItem(writingKey(testId,'history'))||'[]');if(!validWritingHistory(h))throw new Error();setHistory(h);historyRef.current=h;}catch{setError('Saved history could not be read. Export or recover browser data before starting a new attempt.');}
    try{const d=JSON.parse(localStorage.getItem(writingKey(testId,'progress'))||'null');if(d!==null&&!validWritingDraft(d))throw new Error();if(validWritingDraft(d)){draftRef.current=d;setDraft(d);setView('test');}}catch{setError('Saved draft could not be read. Browser data has been kept for recovery.');}
-   if(new URLSearchParams(location.search).get('history')==='1')setView('history'); else if(new URLSearchParams(location.search).has('fresh')||!draftRef.current){if(draftRef.current&&!store('progress-backup',draftRef.current))return;draftRef.current=null;start();window.history.replaceState(null,'',location.pathname);}
+   if(new URLSearchParams(location.search).get('history')==='1')setView('history'); else if(new URLSearchParams(location.search).has('fresh')){if(draftRef.current&&!store('progress-backup',draftRef.current))return;draftRef.current=null;start();window.history.replaceState(null,'',location.pathname);} else if(!draftRef.current){location.replace(`/${testId}/info`);return;}
    try{const settings=JSON.parse(localStorage.getItem(writingKey(testId,'settings'))||'{}');if(['regular','large','extra'].includes(settings.size))setSize(settings.size);if(['light','dark','yellow'].includes(settings.contrast))setContrast(settings.contrast);}catch{}
    setReady(true);const change=()=>setFull(!!document.fullscreenElement);document.addEventListener('fullscreenchange',change);return()=>document.removeEventListener('fullscreenchange',change);
  },[]);
@@ -41,7 +41,7 @@ export default function Writing({testId}:{testId:string}) {
  useEffect(()=>{if(!ready||!draft)return;const tick=()=>{const d=draftRef.current;if(!d)return;const time=Date.now();setNow(time);const remaining=d.deadline-time;if(remaining<=0){if(expired.current!==d.id){expired.current=d.id;finishRef.current();}return;}const level=remaining<=300000?5:remaining<=600000?10:0;if(level&&(warned.current===0||level<warned.current)){warned.current=level;setWarning(`${level} minutes remaining. Check both tasks before time runs out.`);}};tick();const timer=setInterval(tick,500);return()=>clearInterval(timer);},[ready,draft?.id]);
  function start(){if(!draftRef.current){const time=Date.now();update({id:crypto.randomUUID(),startedAt:time,deadline:time+3600000,currentTask:1,texts:{1:'',2:''},annotations:[]});warned.current=0;expired.current=null;setWarning('');setNow(time);}setView('test');}
  function jump(task:1|2){const d=draftRef.current;if(d)update({...d,currentTask:task});}
- function retake(){if(draftRef.current&&!store('progress-backup',draftRef.current))return;draftRef.current=null;setResult(null);start();}
+ function retake(){location.href=`/${testId}/info`;}
  const seconds=draft?Math.max(0,Math.ceil((draft.deadline-now)/1000)):3600;
  const timer=`${String(Math.floor(seconds/60)).padStart(2,'0')}:${String(seconds%60).padStart(2,'0')}`;
  const task=draft?.currentTask||1,counts=[wordCount(draft?.texts[1]||''),wordCount(draft?.texts[2]||'')];

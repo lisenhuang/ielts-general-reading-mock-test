@@ -1,3 +1,4 @@
+import { startFromInformation } from './start-flow';
 import { chromium, expect, request } from '@playwright/test';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
@@ -32,7 +33,7 @@ async function main() {
     expect(api.status()).toBe(200); expect(api.headers()['cache-control']).toBe('private, no-store');
     expect((await api.json()).sections.flatMap((s:any)=>s.groups.flatMap((g:any)=>g.questions))).toHaveLength(40);
     expect((await context.request.get(`${base}/api/private-pages/c19-test1/reading-01.jpg`)).status()).toBe(404);
-    await page.locator('.c19-card').first().getByRole('link',{name:'Start'}).click();
+    await page.locator('.c19-card').first().getByRole('link',{name:'Start'}).click();await startFromInformation(page);
     await expect(page.getByRole('heading',{name:'Before you begin'})).toHaveCount(0); await expect(page.getByRole('timer')).toHaveText('60:00');
 
     await expect(page.locator('.c19-passage')).toBeVisible(); await expect(page.locator('img')).toHaveCount(0);
@@ -95,7 +96,7 @@ async function main() {
     await expect(page.locator('.review-workspace')).toBeVisible();await expect(page.locator('.review-summary')).toContainText('Correct 5');await expect(page.locator('.correct-answers-strip')).toHaveCount(0);await expect(page.locator('.c19-result-list,.result-list,.result-grid')).toHaveCount(0);
     await page.locator('.review-feedback summary').first().click(); await expect(page.locator('.review-feedback details[open]')).toContainText('Synthetic explanation');
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(1);
-    await page.getByRole('button',{name:'Try again',exact:true}).click();  await expect(page.locator('mark')).toHaveCount(0);
+    await page.getByRole('button',{name:'Try again',exact:true}).click();await startFromInformation(page);  await expect(page.locator('mark')).toHaveCount(0);
     async function deadline(ms:number) { await page.evaluate(ms=>{const key='ielts-mock:c19-1:draft';const d=JSON.parse(localStorage.getItem(key)!);d.deadline=Date.now()+ms;localStorage.setItem(key,JSON.stringify(d));},ms);await page.reload(); }
     await deadline(599000); await expect(page.locator('.c19-notice[role=status]')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
     await deadline(299000); await expect(page.locator('.c19-notice[role=status]')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
@@ -112,7 +113,7 @@ async function main() {
     const last=advanced.sections[2].groups.pop()!;
     advanced.sections[2].groups.push({...last,choose:2,options:last.questions[0].options,questions:last.questions.slice(0,2)},{...last,questions:last.questions.slice(2)});
     await page.route('**/api/c19-1/content',r=>r.fulfill({json:advanced}));
-    await page.goto(base); await page.evaluate(()=>localStorage.clear()); await page.goto(`${base}/c19-1`);
+    await page.goto(base); await page.evaluate(()=>localStorage.clear()); await page.goto(`${base}/c19-1`);await startFromInformation(page);
     const divider=page.getByRole('separator');
     await divider.focus(); await page.keyboard.press('ArrowRight'); await expect(divider).toHaveAttribute('aria-valuenow','52');
     const box=(await divider.boundingBox())!; await page.mouse.move(box.x+box.width/2,box.y+box.height/2); await page.mouse.down(); await page.mouse.move(box.x+110,box.y+box.height/2,{steps:8}); await page.mouse.up();

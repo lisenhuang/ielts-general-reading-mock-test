@@ -49,7 +49,8 @@ export default function C19({ testId = 'c19-1' }: { testId?: PrivateTestId }) {
       const savedDraft = JSON.parse(localStorage.getItem(key('draft')) || 'null');
       if (validDraft(savedDraft)) { setDraft(savedDraft); draftRef.current = savedDraft; setView('test'); }
       if (new URLSearchParams(location.search).get('view') === 'history') setView('history');
-      else if (new URLSearchParams(location.search).has('fresh') || !validDraft(savedDraft)) { if (savedDraft && !store('draft-backup',savedDraft)) return; draftRef.current=null; start(); window.history.replaceState(null,'',location.pathname); }
+      else if (new URLSearchParams(location.search).has('fresh')) { if (savedDraft && !store('draft-backup',savedDraft)) return; draftRef.current=null; start(); window.history.replaceState(null,'',location.pathname); }
+      else if (!validDraft(savedDraft)) { location.replace(`/${testId}/info`); return; }
     } catch { setError('Saved browser data could not be read. Check storage permissions.'); }
     try { const settings = JSON.parse(localStorage.getItem(key('settings')) || '{}'); if (['regular','large','extra'].includes(settings.size)) setSize(settings.size); if (['light','dark','yellow'].includes(settings.contrast)) setContrast(settings.contrast); } catch {}
     setReady(true);
@@ -111,7 +112,7 @@ export default function C19({ testId = 'c19-1' }: { testId?: PrivateTestId }) {
 
   function start() { if (!draftRef.current) { const d = { id: crypto.randomUUID(), deadline: Date.now() + 3600000, answers: Array<string>(40).fill(''), review: [], current: 1, page: 1 }; update(d); warningRef.current = 0; setWarning(''); setNow(Date.now()); } setView('test'); }
   function jump(n: number) { const d = draftRef.current; if (!d) return; update({ ...d, current: n }); setMobile('answers'); }
-  function retake() { if (draftRef.current && !store('draft-backup',draftRef.current)) return; draftRef.current=null; store('result', null); setResult(null); setReveal(null); start(); }
+  function retake() { location.href = `/${testId}/info`; }
   const stats = historyStats(history);
   const seconds = draft ? Math.max(0, Math.ceil((draft.deadline - now) / 1000)) : 3600;
   const timer = `${String(Math.floor(seconds / 60)).padStart(2, '0')}:${String(seconds % 60).padStart(2, '0')}`;
