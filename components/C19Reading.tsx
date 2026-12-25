@@ -3,7 +3,7 @@ import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 
 import { partFor, matchingStyle, type Annotation, type Block, type StructuredContent } from '@/lib/structured';
 import type { C19Draft } from '@/lib/c19';
 import Modal from './Modal';
-import { locatedSegments } from '@/lib/evidence';
+import { listItemEvidence, locatedSegments, type Evidence } from '@/lib/evidence';
 import { useReview, ReviewFeedback } from './ReviewFeedback';
 import Divider, { usePaneRatio } from './Divider';
 import { MatchingTable, ChooseMultiple, OptionBank, RadioQuestion, CompletionInput, MatchingDropdown, ShortAnswer } from './QuestionTypes';
@@ -49,9 +49,9 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
     persist([...(latest.current.annotations || []), ...selection.anchors.map(a => ({ ...a, id: crypto.randomUUID(), ...(note ? { note } : {}) }))]);
     setSelection(null); window.getSelection()?.removeAllRanges();
   }
-  function text(value: string, anchor: string): ReactNode {
+  function text(value: string, anchor: string, itemEvidence?: Pick<Evidence,'start'|'end'>): ReactNode {
     const e=reviewData?.evidence;
-    const located=e&&anchor===`p${e.section}-${e.blockIndex}`?e:undefined;
+    const located=itemEvidence ?? (e&&anchor===`p${e.section}-${e.blockIndex}`?e:undefined);
     return <span data-anchor={anchor}>{locatedSegments(value,annotations.filter(a=>a.anchor===anchor),located).map(seg=><span key={seg.start}>{seg.located?<mark key={reviewData?.locateVersion} className={`located-evidence ${seg.annotation?'has-note':''}`} title={seg.annotation?.note}>{seg.text}</mark>:seg.annotation?<mark className={seg.annotation.note?'has-note':''} title={seg.annotation.note}>{seg.text}</mark>:seg.text}</span>)}</span>;
   }
   function answer(n: number, value: string) { setSelection(null); const current = latest.current; const answers = [...current.answers]; answers[n - 1] = value; update({ ...current, current: n, answers }); }
@@ -60,11 +60,15 @@ export default function C19Reading({ content, draft, update, mobile, busy }: { c
   function blank(n: number) { return <span className={`structured-gap ${draft.current === n ? 'active-gap' : ''}`} data-question={n}><CompletionInput number={n} value={draft.answers[n-1]} disabled={busy} focus={()=>focus(n)} answer={v=>answer(n,v)} />{review(n)}</span>; }
   function inline(value: string, anchor: string, gap: (n: number) => ReactNode = blank): ReactNode { return value.split(/(\{\{\d+\}\})/g).map((piece, i) => /^\{\{\d+\}\}$/.test(piece) ? <span key={i}>{gap(Number(piece.slice(2, -2)))}</span> : <span key={i}>{text(piece, `${anchor}-${i}`)}</span>); }
   function blocks(items: Block[], prefix: string, gaps = false, gap: (n: number) => ReactNode = blank) {
-    const render = (value: string, key: string) => gaps ? inline(value, key, gap) : text(value, key);
+    const render = (value: string, key: string, located?: Pick<Evidence,'start'|'end'>) => gaps ? inline(value, key, gap) : text(value, key, located);
     return items.map((b, i) => { const key = `${prefix}-${i}`; const body = render(b.text || '', key);
       if (b.kind === 'heading') return <h2 key={key}>{body}</h2>;
       if (b.kind === 'subheading') return <h3 key={key}>{body}</h3>;
-      if (b.kind === 'list') return <ul key={key}>{b.items!.map((item, j) => <li key={j}>{render(item, `${key}-${j}`)}</li>)}</ul>;
+      if (b.kind === 'list') {
+        const e = reviewData?.evidence;
+        const located = listItemEvidence(b.items!, e && key === `p${e.section}-${e.blockIndex}` ? e : undefined);
+        return <ul key={key}>{b.items!.map((item, j) => <li key={j}>{render(item, `${key}-${j}`, located[j])}</li>)}</ul>;
+      }
       if (b.kind === 'table') return <div className="structured-table" key={key}><table><tbody>{b.rows!.map((row, j) => <tr key={j}>{row.map((cell, k) => <td key={k}>{render(cell, `${key}-${j}-${k}`)}</td>)}</tr>)}</tbody></table></div>;
       return <p key={key}>{b.label && <strong className="paragraph-label">{b.label}</strong>}{body}</p>;
     });

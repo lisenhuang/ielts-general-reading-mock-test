@@ -14,10 +14,24 @@ export function evidenceBlock(explanation: string, blocks: Block[]): number | un
 }
 
 export interface Evidence { section: number; blockIndex: number; start: number; end: number; kind: 'sentence' | 'paragraph' | 'absence' }
+/** Evidence offsets for lists exclude bullets and include one newline between items. */
+export function blockText(block: Block | undefined): string | undefined {
+ return block?.kind === 'list' ? block.items?.join('\n') : block?.text;
+}
 export function validEvidence(value: unknown, sections: {blocks: Block[]}[]): value is Evidence {
  const e = value as Evidence;
- const text = sections[e?.section]?.blocks[e?.blockIndex]?.text;
+ const text = blockText(sections[e?.section]?.blocks[e?.blockIndex]);
  return !!e && [e.section,e.blockIndex,e.start,e.end].every(Number.isInteger) && ['sentence','paragraph','absence'].includes(e.kind) && typeof text === 'string' && e.start >= 0 && e.start < e.end && e.end <= text.length && !!text.slice(e.start,e.end).trim();
+}
+/** Clip joined-list evidence to each item's local annotation coordinates. */
+export function listItemEvidence(items: string[], evidence?: Pick<Evidence,'start'|'end'>) {
+ let offset = 0;
+ return items.map(item => {
+  const start = evidence ? Math.max(0, evidence.start - offset) : 0;
+  const end = evidence ? Math.min(item.length, evidence.end - offset) : 0;
+  offset += item.length + 1;
+  return start < end ? {start, end} : undefined;
+ });
 }
 /** Split at both evidence and annotation boundaries, preserving overlapping notes. */
 export function locatedSegments(text: string, annotations: {start:number;end:number;note?:string}[], evidence?: Pick<Evidence,'start'|'end'>) {
