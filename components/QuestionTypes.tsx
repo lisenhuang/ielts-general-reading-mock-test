@@ -21,7 +21,7 @@ export function RadioQuestion({ number, options, value, disabled, onChange, rend
 }
 export function CompletionInput({ number, value, disabled, focus, answer }: { number:number; value:string; disabled?:boolean; focus:()=>void; answer:(v:string)=>void }) {
  const data = useReview();
- return <input className={`answer-input ${selectedReview(data, number)}`} aria-label={`Answer for question ${number}`} placeholder={String(number)} value={value} onFocus={focus} onChange={e=>answer(e.target.value)} maxLength={500} autoComplete="off" spellCheck={false} disabled={disabled} />;
+ return <input className={`answer-input ${selectedReview(data, number)}`} aria-label={`Answer for question ${number}`} placeholder={String(number)} value={value} onFocus={focus} onChange={e=>answer(e.target.value)} maxLength={500} autoComplete="off" autoCorrect="off" autoCapitalize="off" spellCheck={false} data-gramm="false" data-gramm_editor="false" data-enable-grammarly="false" disabled={disabled} />;
 }
 export function OptionBank({ group, answers, disabled, answer, render, review, children }: Props & { children?: (blank:(n:number)=>ReactNode)=>ReactNode }) {
  const data = useReview();
