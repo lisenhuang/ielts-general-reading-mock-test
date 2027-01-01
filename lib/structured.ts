@@ -51,3 +51,26 @@ export function validateContent(value: unknown): asserts value is StructuredCont
 
 export function matchingStyle(g: Group) { return g.matchingStyle || ((g.options || g.questions[0].options)?.every(o => /^[A-Z]$/.test(o.value) && o.text.trim() === o.value) ? 'table' : 'dropdown'); }
 export function questionUnits(groups: Group[]) { return groups.flatMap(g => g.choose ? [{ numbers: g.questions.map(q=>q.number), label: `${g.questions[0].number}-${g.questions.at(-1)!.number}` }] : g.questions.map(q=>({numbers:[q.number],label:String(q.number)}))); }
+
+export function validAnnotations(value: unknown, writing = false): value is Annotation[] {
+  return Array.isArray(value) && value.length <= 2000 && value.every(a =>
+    a && typeof a === 'object' && typeof a.id === 'string' && a.id.length <= 200000 &&
+    typeof a.anchor === 'string' && a.anchor.length <= 200000 && (!writing || /^t[12]-[a-z]+-\d+$/.test(a.anchor)) &&
+    Number.isSafeInteger(a.start) && Number.isSafeInteger(a.end) && a.start >= 0 && a.end > a.start && a.end <= 200000 &&
+    (a.note === undefined || (typeof a.note === 'string' && a.note.length <= 5000)));
+}
+export const copyAnnotations = (annotations?: Annotation[]) => (annotations || []).map(a => ({...a}));
+
+/** Only recover missing annotations, from surviving data for this exact attempt. */
+export function recoverAnnotations<T extends {id: string; annotations?: Annotation[]}>(attempt: T, sources: unknown[], writing = false): T {
+  if (attempt.annotations !== undefined) return attempt;
+  const annotations: Annotation[] = [];
+  for (const source of sources) {
+    const saved = source as {id?: unknown; annotations?: unknown} | null;
+    if (saved?.id !== attempt.id || !validAnnotations(saved.annotations, writing)) continue;
+    for (const a of saved.annotations) {
+      if (!annotations.some(existing => existing.id === a.id)) annotations.push({...a});
+    }
+  }
+  return annotations.length && annotations.length <= 2000 ? {...attempt, annotations} : attempt;
+}

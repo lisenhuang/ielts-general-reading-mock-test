@@ -26,7 +26,7 @@ export default function WritingPrompt({task,annotations,update}:{task:WritingTas
     });
     if(anchors.length){const box=range.getBoundingClientRect();setSelection({anchors,x:Math.max(8,Math.min(innerWidth-200,box.left)),y:Math.max(80,Math.min(innerHeight-200,box.bottom+8))});}
   }
-  function add(value?:string){if(!selection)return;update?.([...annotations,...selection.anchors.map(a=>({...a,id:crypto.randomUUID(),...(value?{note:value}:{})}))]);setSelection(null);window.getSelection()?.removeAllRanges();}
+  function add(value?:string){if(!selection || annotations.length + selection.anchors.length > 2000)return;update?.([...annotations,...selection.anchors.map(a=>({...a,id:crypto.randomUUID(),...(value?{note:value}:{})}))]);setSelection(null);window.getSelection()?.removeAllRanges();}
   function text(value:string,kind:string,i:number){const anchor=`t${task.task}-${kind}-${i}`;return <span data-anchor={anchor}>{annotationSegments(value,annotations.filter(a=>a.anchor===anchor)).map(s=>s.marked?<mark key={s.start}>{s.text}</mark>:<span key={s.start}>{s.text}</span>)}</span>;}
   const notes=annotations.filter(a=>a.note && a.anchor.startsWith(`t${task.task}-`));
   return <><section ref={root} className="c19-page-pane c19-passage writing-prompt" aria-label={`Task ${task.task} prompt`} onMouseUp={e=>{if(!(e.target as Element).closest('button'))capture();}} onTouchEnd={()=>setTimeout(capture,180)} onKeyUp={capture} onContextMenu={e=>{if(update&&window.getSelection()?.toString()){e.preventDefault();capture();}}}>

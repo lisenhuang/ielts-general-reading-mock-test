@@ -1,3 +1,4 @@
+import { validAnnotations } from './structured';
 import { readingBand } from './band';
 import type { C19Attempt } from './c19';
 import { privateTestIds, privateTests, privateKey } from './private-tests';
@@ -13,7 +14,7 @@ export const recordSources = [
 ];
 export function validReadingAttempt(value: unknown): value is C19Attempt {
   const a = value as C19Attempt | null;
-  return !!a && typeof a.id === 'string' && typeof a.date === 'string' && Number.isFinite(Date.parse(a.date)) && Number.isInteger(a.score) && a.score >= 0 && a.score <= 40 && Array.isArray(a.answers) && a.answers.length === 40 && a.answers.every(x => typeof x === 'string') && Array.isArray(a.wrong) && a.wrong.every(n => Number.isInteger(n) && n >= 1 && n <= 40) && (a.mode === 'auto' || a.mode === 'self') && (a.durationSeconds === undefined || (Number.isInteger(a.durationSeconds) && a.durationSeconds >= 0 && a.durationSeconds <= 3600));
+  return !!a && (a.annotations === undefined || validAnnotations(a.annotations)) && typeof a.id === 'string' && typeof a.date === 'string' && Number.isFinite(Date.parse(a.date)) && Number.isInteger(a.score) && a.score >= 0 && a.score <= 40 && Array.isArray(a.answers) && a.answers.length === 40 && a.answers.every(x => typeof x === 'string') && Array.isArray(a.wrong) && a.wrong.every(n => Number.isInteger(n) && n >= 1 && n <= 40) && (a.mode === 'auto' || a.mode === 'self') && (a.durationSeconds === undefined || (Number.isInteger(a.durationSeconds) && a.durationSeconds >= 0 && a.durationSeconds <= 3600));
 }
 /** Inputs are parsed history values, keyed by the existing localStorage keys. Never mutates them. */
 export function buildRecords(histories: Record<string, unknown>): RecordItem[] {

@@ -1,3 +1,4 @@
+// Run after npm run build: PLAYWRIGHT_BROWSERS_PATH="$PWD/.tools/browsers" npx tsx checks/c19-browser-check.ts
 import { startFromInformation } from './start-flow';
 import { chromium, expect, request } from '@playwright/test';
 import { mkdir, mkdtemp, writeFile, rm } from 'node:fs/promises';
@@ -7,7 +8,7 @@ import { join } from 'node:path';
 import { syntheticContent } from './structured-fixture';
 async function main() {
   await mkdir('.checks', { recursive: true });
-  const dir = await mkdtemp(join(process.cwd(), '.checks/structured-'));
+  const dir = await mkdtemp(join('/tmp','ielts-structured-'));
   await writeFile(join(dir,'content.json'), JSON.stringify(syntheticContent()));
   await writeFile(join(dir,'scoring.json'), JSON.stringify({ answers: Array.from({length:40}, () => ({ accepted: ['TRUE','A','alpha'], explanation: 'Synthetic explanation only.' })) }));
   const socket = createServer(); await new Promise<void>(r => socket.listen(0,'127.0.0.1',r));
@@ -28,7 +29,7 @@ async function main() {
     page.on('pageerror',e=>errors.push(e.message));
     await page.goto(base); await expect(page).toHaveURL(/login/);
     await page.getByLabel('Password').fill(password); await page.getByRole('button',{name:'Log in',exact:true}).click();
-    await expect(page.locator('.c19-card')).toHaveCount(8); await page.screenshot({path:'.checks/homepage-dummy.png',fullPage:true});
+    await expect(page.locator('.c19-card')).toHaveCount(8); await page.screenshot({path:join(dir,'homepage-dummy.png'),fullPage:true});
     const api = await context.request.get(`${base}/api/c19-1/content`);
     expect(api.status()).toBe(200); expect(api.headers()['cache-control']).toBe('private, no-store');
     expect((await api.json()).sections.flatMap((s:any)=>s.groups.flatMap((g:any)=>g.questions))).toHaveLength(40);
@@ -81,13 +82,13 @@ async function main() {
     await page.setViewportSize({width:390,height:844}); await page.getByRole('button',{name:'Questions',exact:true}).click(); await expect(page.locator('.c19-answer-pane')).toBeVisible(); await expect(page.locator('.c19-passage')).toBeHidden();
     expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
     await page.getByRole('button',{name:'Passage',exact:true}).click(); await expect(page.locator('.c19-passage')).toBeVisible();
-    await page.screenshot({path:'.checks/c19-structured-mobile.png'});
+    await page.screenshot({path:join(dir,'c19-structured-mobile.png')});
     await page.setViewportSize({width:1440,height:1000});
     await page.getByRole('button',{name:'Settings',exact:true}).click(); await page.getByLabel('Regular',{exact:true}).check(); await page.getByLabel('Black on White',{exact:true}).check(); await page.getByRole('button',{name:'Close dialog'}).click();
     await page.getByRole('tab',{name:'Part 1'}).click();
     await select('p0-1'); await page.getByRole('button',{name:'Highlight',exact:true}).click();
     await page.locator('.c19-answer-pane').evaluate(el => { el.scrollTop = 100; });
-    await page.screenshot({path:'.checks/structured-dummy.png'});
+    await page.screenshot({path:join(dir,'structured-dummy.png')});
     await page.getByRole('button',{name:'Finish section',exact:true}).click(); await expect(page.getByRole('dialog')).toContainText('6 of 40'); await expect(page.getByRole('dialog')).toContainText('1 marked for review');
     await page.route('**/api/c19-1/score',route=>route.fulfill({status:503,json:{error:'Dummy failure'}}),{times:1});
     await page.getByRole('button',{name:'Confirm submission'}).click(); await expect(page.locator('.c19-notice[role=alert]')).toContainText('Please retry');
@@ -129,13 +130,13 @@ async function main() {
     await page.getByLabel('Question 2, B',{exact:true}).check(); await expect(page.locator('.selected-cell')).toHaveCount(1);
     await expect(page.getByRole('tab',{name:'Part 1'})).toContainText('1 of 14');
     await expect(page.locator('.paragraph-label')).toHaveText('A'); await expect(page.locator('.save-status')).toHaveText('✓ Saved');
-    await page.screenshot({path:'.checks/structured-dummy.png'});
+    await page.screenshot({path:join(dir,'structured-dummy.png')});
     await page.getByRole('tab',{name:'Part 2'}).click();
     const chipA=page.getByRole('button',{name:'A — Invented phrase 1',exact:true});
     await chipA.dragTo(page.getByRole('button',{name:'Blank 15',exact:true}));
     await expect(page.getByLabel('Answer for question 15',{exact:true})).toHaveValue('A'); await expect(chipA).toBeDisabled();
     await page.getByRole('button',{name:'Blank 15, A',exact:true}).click(); await expect(chipA).toBeEnabled();
-    await chipA.tap(); await expect(chipA).toHaveAttribute('aria-pressed','true'); await page.getByRole('button',{name:'Blank 16',exact:true}).tap(); await page.screenshot({path:'.checks/bank-touch.png'}); await expect(page.getByLabel('Answer for question 16',{exact:true})).toHaveValue('A');
+    await chipA.tap(); await expect(chipA).toHaveAttribute('aria-pressed','true'); await page.getByRole('button',{name:'Blank 16',exact:true}).tap(); await page.screenshot({path:join(dir,'bank-touch.png')}); await expect(page.getByLabel('Answer for question 16',{exact:true})).toHaveValue('A');
     await page.getByRole('button',{name:'Blank 16, A',exact:true}).dragTo(page.getByLabel('Phrase bank',{exact:true})); await expect(chipA).toBeEnabled();
     await page.getByRole('button',{name:'Blank 15',exact:true}).focus(); await page.keyboard.press('b'); await expect(page.getByLabel('Answer for question 15',{exact:true})).toHaveValue('B');
     await page.getByLabel('Answer for question 16',{exact:true}).selectOption('C');
