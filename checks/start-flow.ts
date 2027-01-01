@@ -15,6 +15,8 @@ export async function startFromInformation(page: Page) {
   const draft = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), key);
   expect(draft.id).not.toBe(previous ? JSON.parse(previous).id : null);
   expect(draft.deadline).toBeGreaterThan(Date.now());
+  expect(draft.startedAt).toBeGreaterThan(0);
+  expect(draft.deadline - draft.startedAt).toBe(3600000);
   if (id.includes('writing')) expect(draft.texts).toEqual({1: '', 2: ''});
   else expect(draft.answers).toEqual(Array(40).fill(''));
   expect(draft.annotations || []).toEqual([]);

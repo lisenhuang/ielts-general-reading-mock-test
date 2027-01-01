@@ -1,4 +1,4 @@
-# 📖 Reading + Writing Room
+# 📖 IELTS General Training Mock Tests
 
 Password-only IELTS General Training practice at `ielts.9l.nz`. The library groups Cambridge IELTS 19 and 18, each with four Reading and four Writing tests. Private material is loaded only by authenticated server APIs.
 
@@ -9,9 +9,13 @@ Password-only IELTS General Training practice at `ielts.9l.nz`. The library grou
 
 ## ▶️ Start, resume and history
 
-**Start** opens a fresh 60-minute test directly, with blank responses and Part 1 / Task 1 selected. **Try again** does the same. A separate **Resume** link appears when a draft exists; its timer continues while away. Refresh resumes the active draft. Starting fresh first preserves the outgoing draft under its `draft-backup` or `progress-backup` key. Help contains instructions, with no information-page gate.
+**Start**, **Try again**, and **Retake** open the information page. The timer starts only when **Start test** is clicked there, opening a fresh 60-minute test with blank responses and Part 1 / Task 1 selected. A separate **Resume** link appears when a draft exists; its timer continues while away. Refresh resumes the active draft. Starting fresh first preserves the outgoing draft under its `draft-backup` or `progress-backup` key. Help also contains instructions.
 
-Reading history shows scores, best/latest and improvement. Writing history shows both word counts, duration and changes. Each supports **Delete attempt** and **Clear all history**, with a native focus-trapping confirmation dialog, attempt details, Cancel, and Escape cancellation. Deletion recalculates statistics. Drafts and history stay in the browser.
+Reading history and library cards show raw scores with approximate General Training bands; history also shows improvement. Writing history shows both word counts, duration and changes. Each supports **Delete attempt** and **Clear all history**, with a native focus-trapping confirmation dialog, attempt details, Cancel, and Escape cancellation. Deletion recalculates statistics. Drafts and history stay in the browser.
+
+## Records
+
+The authenticated `/records` page combines all 16 tests into a timeline grouped by local date, with All / Reading / Writing filters. It reads the existing history keys without migration. Cards link to individual saved attempts and information pages, and deletion is shared with per-test History. Writing displays word counts and duration. New Reading attempts record duration; older attempts show a dash. Band scores are approximate.
 
 ## 📍 Reading review
 
@@ -50,6 +54,7 @@ Reading storage uses `ielts-mock:<id>:<kind>`; Writing uses `ielts-mock:writing-
 npm run check
 npx tsc --noEmit
 node --require ./checks/no-env.cjs node_modules/next/dist/bin/next build
+npx tsx checks/records-browser-check.ts
 npx tsx checks/c19-browser-check.ts
 npx tsx checks/review-browser-check.ts
 npx tsx checks/writing-browser-check.ts

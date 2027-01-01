@@ -1,5 +1,5 @@
 const encoder = new TextEncoder();
-export const SESSION_COOKIE = 'reading-room-session';
+export const SESSION_COOKIE = 'ielts-mock-session';
 export const SESSION_SECONDS = 30 * 24 * 60 * 60;
 
 function configured() {

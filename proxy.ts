@@ -11,7 +11,7 @@ export async function proxy(request: NextRequest) {
   const segment = path.match(/^\/api\/([^/]+)\/(?:content|score|reveal|writing-content)\/?$/)?.[1] ?? path.match(/^\/([^/.]+)\/?$/)?.[1];
   let candidate = segment;
   try { if (segment) candidate = decodeURIComponent(segment); } catch { /* Malformed paths cannot identify a known test. */ }
-  if (candidate && candidate !== 'api' && !isPrivateTestId(candidate) && !isWritingId(candidate)) {
+  if (candidate && candidate !== 'api' && !(candidate === 'records' && !path.startsWith('/api/')) && !isPrivateTestId(candidate) && !isWritingId(candidate)) {
     const response = NextResponse.next();
     response.headers.set('Cache-Control', 'private, no-store');
     return response;

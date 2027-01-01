@@ -63,7 +63,7 @@ test('proxy protects pages, APIs and nonpublic assets', async () => {
     assert.equal((await proxy(new NextRequest(`http://localhost/${id.replace('-', '%2D')}`))).status, 307);
     for (const endpoint of ['content', 'score', 'reveal']) assert.equal((await proxy(new NextRequest(`http://localhost/api/${id}/${endpoint}`))).status, 401);
   }
-  for (const path of ['/unknown', '/api/unknown/content', '/api/c19-5/score', '/api/c18-5/reveal']) {
+  for (const path of ['/unknown', '/api/unknown/content', '/api/records/content', '/api/c19-5/score', '/api/c18-5/reveal']) {
     assert.equal((await proxy(new NextRequest(`http://localhost${path}`))).headers.get('x-middleware-next'), '1');
   }
   for (const path of ['/login', '/api/login', '/_next/static/file.js', '/_next/image', '/favicon.ico']) {
@@ -104,4 +104,18 @@ test('rate limiting bounds attempts and expires', () => {
   assert.equal(reserveLoginAttempt('test-limit', 1001), false);
   assert.equal(reserveLoginAttempt('other-ip', 1001), true);
   assert.equal(reserveLoginAttempt('test-limit', 901000), true);
+});
+
+test('records pages require a session while unknown paths still pass through', async () => {
+  assert.equal(SESSION_COOKIE, 'ielts-mock-session');
+  for (const path of ['/records', '/records/', '/records/unknown']) {
+    const response = await proxy(new NextRequest(`http://localhost${path}`));
+    assert.equal(response.status, 307);
+    const location = new URL(response.headers.get('location')!);
+    assert.equal(location.pathname, '/login');
+    assert.equal(location.searchParams.get('next'), path);
+    const token = await createSession();
+    assert.equal((await proxy(new NextRequest(`http://localhost${path}`, {headers:{cookie:`${SESSION_COOKIE}=${token}`}}))).headers.get('x-middleware-next'),'1');
+  }
+  assert.equal((await proxy(new NextRequest('http://localhost/unknown-records'))).headers.get('x-middleware-next'),'1');
 });

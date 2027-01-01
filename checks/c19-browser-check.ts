@@ -100,7 +100,8 @@ async function main() {
     async function deadline(ms:number) { await page.evaluate(ms=>{const key='ielts-mock:c19-1:draft';const d=JSON.parse(localStorage.getItem(key)!);d.deadline=Date.now()+ms;localStorage.setItem(key,JSON.stringify(d));},ms);await page.reload(); }
     await deadline(599000); await expect(page.locator('.c19-notice[role=status]')).toContainText('10 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-flash/);
     await deadline(299000); await expect(page.locator('.c19-notice[role=status]')).toContainText('5 minutes'); await expect(page.getByRole('timer')).toHaveClass(/timer-urgent/);
-    await deadline(3000); await page.getByRole('button',{name:'Hide',exact:true}).click(); await expect(page.locator('.review-summary')).toContainText('Correct 0',{timeout:8000});
+    await deadline(3000); const expiredDraft=await page.evaluate(()=>JSON.parse(localStorage.getItem('ielts-mock:c19-1:draft')!)); await page.getByRole('button',{name:'Hide',exact:true}).click(); await expect(page.locator('.review-summary')).toContainText('Correct 0',{timeout:8000});
+    const expiredAttempt=await page.evaluate(()=>JSON.parse(localStorage.getItem('ielts-mock:c19-1:history')!).at(-1));expect(expiredAttempt.date).toBe(new Date(expiredDraft.deadline).toISOString());expect(expiredAttempt.durationSeconds).toBe(Math.floor((expiredDraft.deadline-expiredDraft.startedAt)/1000));
     await page.getByRole('button',{name:'History',exact:true}).click(); await expect(page.locator('tbody tr')).toHaveCount(2); expect(errors).toEqual([]);
     // Extended components use exclusively invented content, including styles absent from C19-1.
     const advanced = syntheticContent();
