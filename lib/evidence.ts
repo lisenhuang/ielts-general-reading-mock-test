@@ -34,7 +34,7 @@ export function listItemEvidence(items: string[], evidence?: Pick<Evidence,'star
  });
 }
 /** Split at both evidence and annotation boundaries, preserving overlapping notes. */
-export function locatedSegments(text: string, annotations: {start:number;end:number;note?:string}[], evidence?: Pick<Evidence,'start'|'end'>) {
+export function locatedSegments<T extends {start:number;end:number;note?:string}>(text: string, annotations: T[], evidence?: Pick<Evidence,'start'|'end'>) {
  const cuts = [...new Set([0,text.length,...annotations.flatMap(a=>[a.start,a.end]),...(evidence?[evidence.start,evidence.end]:[])])].filter(n=>n>=0&&n<=text.length).sort((a,b)=>a-b);
- return cuts.slice(0,-1).map((start,i)=>({start,end:cuts[i+1],text:text.slice(start,cuts[i+1]),located:!!evidence&&start>=evidence.start&&cuts[i+1]<=evidence.end,annotation:annotations.find(a=>a.start<=start&&a.end>=cuts[i+1])}));
+ return cuts.slice(0,-1).map((start,i)=>({start,end:cuts[i+1],text:text.slice(start,cuts[i+1]),located:!!evidence&&start>=evidence.start&&cuts[i+1]<=evidence.end,annotation:annotations.find(a=>a.note&&a.start===start&&a.end===cuts[i+1]) ?? annotations.find(a=>a.note&&a.start<=start&&a.end>=cuts[i+1]) ?? annotations.find(a=>a.start<=start&&a.end>=cuts[i+1])}));
 }

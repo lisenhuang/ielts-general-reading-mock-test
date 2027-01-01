@@ -54,9 +54,21 @@ async function main() {
     await page.getByLabel('Note',{exact:true}).fill('Dummy note'); await page.getByRole('button',{name:'Save note'}).click();
     await expect(page.locator('.passage-notes')).toContainText('Dummy note');
     await page.reload(); await expect(page.locator('.c19-passage mark')).toHaveCount(1); await expect(page.locator('.passage-notes')).toContainText('Dummy note');
-    await page.getByRole('button',{name:'Edit note'}).click(); await page.getByLabel('Note',{exact:true}).fill('Edited dummy note'); await page.getByRole('button',{name:'Save note'}).click();
+    await page.locator('mark.has-note').click();; await expect(page.getByRole('dialog',{name:'Note preview'})).toContainText('Dummy note'); await page.screenshot({path:'/tmp/screenshot-note-view.png'});
+    const preview=page.getByRole('dialog',{name:'Note preview'}), noted=page.locator('mark.has-note');
+    await page.locator('.test-identity').click();await expect(preview).toHaveCount(0);
+    await noted.tap();await expect(preview).toContainText('Dummy note');
+    await page.locator('.c19-answer-pane').evaluate(el=>{el.scrollTop+=20;});await expect(preview).toBeVisible();await page.keyboard.press('Escape');
+    if(await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)){
+      await page.mouse.move(10,10);await noted.hover();await expect(preview).toBeVisible();
+      await preview.hover();await expect(preview.getByRole('button',{name:'Edit note'})).toBeVisible();
+      await page.mouse.move(10,10);await expect(preview).toHaveCount(0);
+    }
+    await noted.tap();await expect(preview).toBeVisible();
+    const bounds=(await preview.boundingBox())!;expect(bounds.x).toBeGreaterThanOrEqual(0);expect(bounds.y+bounds.height).toBeLessThanOrEqual(1000);
+     await page.getByRole('dialog',{name:'Note preview'}).getByRole('button',{name:'Edit note'}).click(); await page.getByLabel('Note',{exact:true}).fill('Edited dummy note'); await page.getByRole('button',{name:'Save note'}).click();
     await expect(page.locator('.passage-notes')).toContainText('Edited dummy note');
-    await page.getByRole('button',{name:'Delete note'}).click(); await expect(page.locator('.passage-notes')).toHaveCount(0);
+    await page.reload(); await page.locator('mark.has-note').focus(); await page.keyboard.press('Enter'); await expect(page.getByRole('dialog',{name:'Note preview'})).toContainText('Edited dummy note'); await page.keyboard.press('Escape'); await expect(page.locator('mark.has-note')).toBeFocused(); await page.keyboard.press('Space'); await page.getByRole('dialog',{name:'Note preview'}).getByRole('button',{name:'Delete note'}).click(); await expect(page.locator('mark.has-note')).toHaveCount(0); await expect(page.locator('[data-anchor="q1"] mark')).toHaveCount(1); await expect(page.locator('.passage-notes')).toHaveCount(0);
     await select('p0-1'); await page.getByRole('button',{name:'Clear',exact:true}).click(); await expect(page.locator('.c19-passage mark')).toHaveCount(0);
     await select('p0-2'); await page.getByRole('button',{name:'Highlight',exact:true}).click();
     await select('p0-3'); await page.getByRole('button',{name:'Clear all',exact:true}).click(); await expect(page.locator('.c19-passage mark')).toHaveCount(0);

@@ -81,3 +81,17 @@ test('review save failure is thrown and earlier writes roll back',()=>{
   assert.throws(()=>saveAttemptAnnotations(s,k=>k,reading.id,marks));
   assert.equal(s.getItem('history'),before);assert.deepEqual(JSON.parse(s.getItem('result')!),reading);
 });
+
+test('overlap segments retain note identity, preferring an exact note over other highlights', async()=>{
+  const { locatedSegments } = await import('../lib/evidence');
+  const plain={id:'plain',start:0,end:12};
+  const wide={id:'wide',start:0,end:12,note:'Wide dummy note'};
+  const exact={id:'exact',start:3,end:6,note:'Exact dummy note'};
+  const segments=locatedSegments('Dummy phrase',[plain,wide,exact],{start:3,end:6});
+  assert.equal(segments[1].annotation?.id,'exact');
+  assert.equal(segments[1].located,true);
+  assert.equal(segments[0].annotation?.id,'wide');
+  const deleted=locatedSegments('Dummy phrase',[{...exact,note:undefined}]);
+  assert.equal(deleted[1].annotation?.id,'exact');
+  assert.equal(deleted[1].annotation?.note,undefined);
+});

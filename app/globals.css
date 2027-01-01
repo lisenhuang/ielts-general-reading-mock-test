@@ -154,3 +154,11 @@ body{font-family:Arial,Helvetica,sans-serif}button,.test-card,.c19-card,.login-c
 .phrase-chip { display:inline-flex;align-items:baseline;gap:4px;padding:6px;border:1px solid var(--exam-border);border-radius:4px;cursor:text;user-select:text; }
 .phrase-chip:has(button[aria-pressed=true]) { background:#e5f1ff;color:#142d46;border-color:#176abb; }
 .phrase-chip button { cursor:grab; }
+
+mark.has-note { cursor: pointer; }
+mark.has-note:focus-visible { outline: 2px solid #176b9b; outline-offset: 3px; }
+.note-popup { position: fixed; z-index: 90; width: 300px; max-width: calc(100vw - 16px); max-height: calc(100dvh - 16px); overflow: auto; padding: 18px; border: 1px solid #aab8c6; border-radius: 8px; background: #fff; color: #172b3a; box-shadow: 0 6px 24px #102b3b33; font: 16px/1.5 Arial, sans-serif; }
+.note-popup p { margin: 8px 20px 16px 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.note-popup-close { position: absolute; right: 6px; top: 4px; }
+.note-popup button { cursor: pointer; padding: 6px 10px; border: 1px solid #aab8c6; border-radius: 4px; background: #f4f7fa; color: #172b3a; }
+.note-popup-actions { display: flex; gap: 8px; }
