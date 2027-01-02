@@ -8,7 +8,7 @@ export async function proxy(request: NextRequest) {
   if (path === '/login' || path === '/api/login' || path === '/favicon.ico' ||
       path.startsWith('/_next/static/') || path === '/_next/image') return NextResponse.next();
   // Let dynamic routes return 404 for unknown IDs, including for guests.
-  const segment = path.match(/^\/api\/([^/]+)\/(?:content|score|reveal|writing-content)\/?$/)?.[1] ?? path.match(/^\/([^/.]+)\/?$/)?.[1];
+  const segment = path.match(/^\/api\/([^/]+)\/(?:content|score|reveal|writing-content|examples|estimate)\/?$/)?.[1] ?? path.match(/^\/([^/.]+)\/?$/)?.[1];
   let candidate = segment;
   try { if (segment) candidate = decodeURIComponent(segment); } catch { /* Malformed paths cannot identify a known test. */ }
   if (candidate && candidate !== 'api' && !(candidate === 'records' && !path.startsWith('/api/')) && !isPrivateTestId(candidate) && !isWritingId(candidate)) {

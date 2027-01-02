@@ -20,7 +20,7 @@ function annotations(v:Record<string,unknown>, writing:boolean) {
   return v.annotations === undefined || (validAnnotations(v.annotations,writing) && v.annotations.every(a => fields(a,['id','anchor','start','end','note'])));
 }
 function attempt(v:unknown, writing:boolean):boolean {
-  return object(v) && fields(v,writing ? ['id','date','durationSeconds','texts','task1Words','task2Words','annotations'] : ['id','date','durationSeconds','score','answers','wrong','mode','revealed','annotations']) &&
+  return object(v) && fields(v,writing ? ['id','date','durationSeconds','texts','task1Words','task2Words','annotations','estimate'] : ['id','date','durationSeconds','score','answers','wrong','mode','revealed','annotations']) &&
     annotations(v,writing) && (writing ? validWritingHistory([v]) && fields(v.texts,['1','2']) : validReadingAttempt(v) && (v.revealed === undefined || typeof v.revealed === 'boolean'));
 }
 function validValue(s:Spec,v:unknown):boolean {

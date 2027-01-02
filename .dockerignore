@@ -18,3 +18,5 @@ ielts-private/
 
 *.png
 *.pdf
+
+__pycache__/

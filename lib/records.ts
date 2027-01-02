@@ -38,7 +38,7 @@ export function localDate(date: string) { const d = new Date(date); return `${d.
 export function formatTime(date: string) { const d = new Date(date); return `${pad(d.getHours())}:${pad(d.getMinutes())}`; }
 export function formatDuration(seconds?: number) { return seconds === undefined ? '—' : `${pad(Math.floor(seconds/3600))}:${pad(Math.floor(seconds%3600/60))}:${pad(seconds%60)}`; }
 export function readingScore(score: number | null) { return score === null ? '—' : `${score}/40 · Band ${readingBand(score).toFixed(1)}`; }
-export function recordChip(item: RecordItem) { return item.skill === 'Reading' ? `Reading Band ${readingBand(item.attempt.score).toFixed(1)} · ${item.attempt.score}/40` : `Writing · Task 1: ${item.attempt.task1Words} + Task 2: ${item.attempt.task2Words} words`; }
+export function recordChip(item: RecordItem) { return item.skill === 'Reading' ? `Reading Band ${readingBand(item.attempt.score).toFixed(1)} · ${item.attempt.score}/40` : `Writing · Task 1: ${item.attempt.task1Words} + Task 2: ${item.attempt.task2Words} words${item.attempt.estimate ? ` · Estimated Band ${item.attempt.estimate.overall.toFixed(1)}` : ''}`; }
 export function recordCount(count: number) { return `${count} ${count === 1 ? 'record' : 'records'}`; }
 export function groupRecords(items: RecordItem[], filter: RecordFilter = 'All') {
   const groups = new Map<string, RecordItem[]>();

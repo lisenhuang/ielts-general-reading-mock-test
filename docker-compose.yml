@@ -3,6 +3,7 @@ services:
     container_name: ielts-mock
     build: .
     env_file: .env
+    extra_hosts: ["host.docker.internal:host-gateway"]
     environment:
       PRIVATE_CONTENT_DIR: /private
     volumes:

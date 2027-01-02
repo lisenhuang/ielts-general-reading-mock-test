@@ -1,3 +1,4 @@
+import {validEstimate,type WritingEstimate} from './estimate';
 import { copyAnnotations, validAnnotations, type Annotation } from './structured';
 export const writingTests = Object.fromEntries([19, 18].flatMap(book => [1, 2, 3, 4].map(testNumber => {
   const id = `c${book}-writing-${testNumber}`;
@@ -9,7 +10,7 @@ export const writingKey = (id:string, kind:string) => `ielts-mock:writing-${kind
 export type WritingTask = {task:1|2; minutes:number; minWords:number; instructions:string[]; prompt:string[]; bullets:string[]; question:string[]; closing:string[]};
 export type WritingContent = {id:string; title:string; tasks:WritingTask[]};
 export type WritingDraft = {id:string; startedAt:number; deadline:number; currentTask:1|2; texts:{1:string;2:string}; annotations:Annotation[]};
-export type WritingAttempt = {annotations?:Annotation[]; id:string; date:string; durationSeconds:number; task1Words:number; task2Words:number; texts:{1:string;2:string}};
+export type WritingAttempt = {estimate?:WritingEstimate;annotations?:Annotation[]; id:string; date:string; durationSeconds:number; task1Words:number; task2Words:number; texts:{1:string;2:string}};
 export function wordCount(text:string) { return text.split(/\s+/u).filter(word => /[\p{L}\p{N}]/u.test(word)).length; }
 const obj = (v:unknown):v is Record<string,unknown> => !!v && typeof v === 'object' && !Array.isArray(v);
 const str = (v:unknown):v is string => typeof v === 'string' && v.length <= 200000;
@@ -25,7 +26,7 @@ export function validWritingDraft(v:unknown):v is WritingDraft {
   return obj(v) && str(v.id) && !!v.id && typeof v.startedAt === 'number' && Number.isFinite(v.startedAt) && v.startedAt > 0 && typeof v.deadline === 'number' && Number.isFinite(v.deadline) && v.deadline > v.startedAt && v.deadline-v.startedAt <= 3600000 && (v.currentTask===1 || v.currentTask===2) && texts(v.texts) && validAnnotations(v.annotations, true);
 }
 export function validWritingHistory(v:unknown):v is WritingAttempt[] {
-  return Array.isArray(v) && v.every(a=>obj(a) && str(a.id) && !!a.id && str(a.date) && Number.isFinite(Date.parse(a.date)) && Number.isInteger(a.durationSeconds) && Number(a.durationSeconds)>=0 && Number(a.durationSeconds)<=3600 && (a.annotations === undefined || validAnnotations(a.annotations, true)) && texts(a.texts) && a.task1Words===wordCount(a.texts[1]) && a.task2Words===wordCount(a.texts[2])) && new Set(v.map(a=>a.id)).size===v.length;
+  return Array.isArray(v) && v.every(a=>obj(a) && (a.estimate===undefined || (validEstimate(a.estimate) && a.estimate.tasks[0].wordCount===a.task1Words && a.estimate.tasks[1].wordCount===a.task2Words)) && str(a.id) && !!a.id && str(a.date) && Number.isFinite(Date.parse(a.date)) && Number.isInteger(a.durationSeconds) && Number(a.durationSeconds)>=0 && Number(a.durationSeconds)<=3600 && (a.annotations === undefined || validAnnotations(a.annotations, true)) && texts(a.texts) && a.task1Words===wordCount(a.texts[1]) && a.task2Words===wordCount(a.texts[2])) && new Set(v.map(a=>a.id)).size===v.length;
 }
 export function writingAttempt(d:WritingDraft, now=Date.now()):WritingAttempt {
   return {annotations:copyAnnotations(d.annotations),id:d.id,date:new Date(Math.min(now,d.deadline)).toISOString(),durationSeconds:Math.max(0,Math.min(3600,Math.floor((Math.min(now,d.deadline)-d.startedAt)/1000))),task1Words:wordCount(d.texts[1]),task2Words:wordCount(d.texts[2]),texts:{...d.texts}};
