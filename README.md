@@ -27,7 +27,11 @@ Private scoring entries contain `{section, blockIndex, start, end, kind}` eviden
 
 ## ✍️ Writing
 
-All eight tests contain two tasks with 150/250-word minimums. The split prompt/editor view includes live word counts, task tabs, annotations, resizable panes, settings, autosave, timer warnings, automatic submission, and mobile tabs. Native clipboard/undo works; spellcheck is disabled. Submitted writing can be viewed from history. No model answers or automatic Writing scores are provided.
+All eight tests contain two tasks with 150/250-word minimums. The split prompt/editor view includes live word counts, task tabs, annotations, resizable panes, settings, autosave, timer warnings, automatic submission, and mobile tabs. Native clipboard/undo works; spellcheck is disabled. Submission starts an unofficial AI band estimate. The result, History and Records details share the same review. Each task includes criterion scores, reasons, immediate fixes and improvement advice with short quotations, sentence rewrites, vocabulary alternatives, structure feedback and ranked practice steps. Overall feedback gives three priorities and explains the gap to Band 7.0.
+
+New estimates and **Re-estimate** use `gpt-6.3-astra` with `ultra` reasoning. Keep the review page open while the status shows the queue or scoring progress. The model has up to 15 minutes, and the browser allows 20 minutes plus queue time.
+
+History, Records and JSON export/import preserve the original model, bands, criteria and advice for both `gpt-6-astra` and `gpt-6.3-astra`. Opening a saved estimate does not rescore it. Missing or invalid advice leaves the scores visible. Very short responses may have too little evidence for advice. See [the private scorer](scoring/README.md) for job handling and privacy.
 
 ## 🔒 Private runtime data
 
@@ -58,6 +62,8 @@ npx tsx checks/records-browser-check.ts
 npx tsx checks/c19-browser-check.ts
 npx tsx checks/review-browser-check.ts
 npx tsx checks/writing-browser-check.ts
+npx tsx checks/writing-review-browser-check.ts
+python3 -m unittest discover -s scoring -p 'test_*.py'
 docker compose up -d --build ielts-mock
 ```
 

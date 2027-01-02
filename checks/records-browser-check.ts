@@ -22,7 +22,7 @@ async function main() {
   const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
   const errors:string[]=[];
   async function clean(page:Page) { expect(await page.locator('body').innerText()).not.toMatch(/[\u2E80-\u9FFF\uF900-\uFAFF]|reading\s*room/i); }
-  async function login(page:Page) { page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.getByLabel('Password').fill(password);await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page.locator('.brand')).toHaveText('IELTS Mock Tests'); }
+  async function login(page:Page) { page.on('pageerror',e=>errors.push(e.message));await page.goto(base);await page.getByLabel('Password').fill(password);await page.getByRole('button',{name:'Log in',exact:true}).click();await expect(page.locator('.brand')).toHaveText('IELTS General Training Mock Tests'); }
   const rk='ielts-mock:c19-1:history',wk='ielts-mock:writing-history:c18-writing-3';
   const read=(id:string,date:string,score:number,durationSeconds?:number)=>({id,date,score,durationSeconds,answers:Array(40).fill('dummy'),wrong:Array.from({length:40-score},(_,i)=>score+i+1),mode:'auto',annotations:[{id:'dummy',anchor:'p0-8',start:0,end:5,note:'Saved reading dummy'}]});
   const write=(id:string,date:string)=>{const texts={1:Array(168).fill('dummy').join(' '),2:Array(276).fill('synthetic').join(' ')};return {id,date,texts,task1Words:wordCount(texts[1]),task2Words:wordCount(texts[2]),durationSeconds:2400,annotations:[{id:'dummy',anchor:'t1-prompt-0',start:0,end:5,note:'Saved writing dummy'}]};};

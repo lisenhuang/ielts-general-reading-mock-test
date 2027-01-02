@@ -165,3 +165,40 @@ mark.has-note:focus-visible { outline: 2px solid #176b9b; outline-offset: 3px; }
 
 /* Submitted Writing study guide uses the exam palette in all contrast schemes. */
 .writing-study-guide{max-width:1200px;margin:30px auto;line-height:1.65}.writing-guide-kicker{color:var(--exam-accent);font-size:13px;letter-spacing:.04em}.writing-review-tabs{display:flex;gap:10px;border-bottom:1px solid var(--exam-border);padding-bottom:12px}.writing-review-tabs [aria-selected=true]{background:var(--exam-soft);border:2px solid var(--exam-accent);font-weight:bold}.writing-study-guide h2{font-size:28px;margin:26px 0 18px}.writing-study-guide .writing-review-columns{align-items:start;gap:24px}.writing-study-guide .writing-review-columns>section{min-width:0}.writing-study-guide .c19-page-pane{width:auto}.writing-feedback{margin-top:32px;font-size:var(--reading-size)}.writing-band-panel,.writing-example{border:1px solid var(--exam-border);border-radius:10px;padding:26px;margin-top:24px;background:var(--exam-bg)}.writing-band-panel{border-top:4px solid var(--exam-accent)}.writing-band-panel h3,.writing-example h3{margin-top:0;font-size:18px}.writing-band-summary{display:flex;gap:36px;align-items:center;padding:20px 0}.writing-band-summary>div{display:flex;flex-direction:column;align-items:center}.writing-band-summary strong{font-size:28px}.writing-overall-band{font-size:54px;line-height:1.2;font-weight:bold;color:var(--exam-accent)}.writing-criteria>div{padding:16px 0;border-bottom:1px solid var(--exam-border)}.writing-criteria dt{display:flex;justify-content:space-between;gap:20px;font-weight:bold}.writing-criteria dt strong{color:var(--exam-accent);font-size:20px}.writing-criteria dd{margin:6px 0 0}.writing-underlength{background:var(--exam-soft);border-left:3px solid var(--exam-accent);padding:12px}.writing-estimate-loading{display:flex;align-items:center;gap:16px;padding:20px 0}.writing-estimate-loading p{margin:4px 0;font-size:14px}.writing-spinner{width:26px;height:26px;border:3px solid var(--exam-border);border-top-color:var(--exam-accent);border-radius:50%;animation:writing-spin 1s linear infinite;flex-shrink:0}@keyframes writing-spin{to{transform:rotate(360deg)}}.writing-example-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:32px;padding:24px 0;border-top:1px solid var(--exam-border)}.writing-example-paragraph{white-space:pre-wrap;overflow-wrap:anywhere;margin:0}.writing-structure-note{display:flex;gap:15px;border-left:2px solid var(--exam-border);padding-left:20px}.writing-note-number{font-size:30px;line-height:1.2;color:var(--exam-accent);font-weight:bold}.writing-structure-note p{margin:8px 0 0;font-size:14px}.writing-key-phrases{display:flex;flex-wrap:wrap;gap:9px;list-style:none;padding:0}.writing-key-phrases li{background:var(--exam-soft);border:1px solid var(--exam-border);border-radius:20px;padding:5px 12px;font-size:14px}.writing-study-guide .writing-saved-text{overflow-wrap:anywhere}.writing-band-panel li{margin:8px 0}@media(max-width:760px){.writing-study-guide .writing-review-columns,.writing-example-row{grid-template-columns:1fr}.writing-band-panel,.writing-example{padding:18px}.writing-example-row{gap:18px}.writing-structure-note{margin-left:8px}.writing-band-summary{gap:28px}.writing-review-tabs button{flex:1}}@media(prefers-reduced-motion:reduce){.writing-spinner{animation:none}}
+
+/* Writing advice follows the scorecard and uses the active exam contrast and text size. */
+.writing-band-panel,.writing-advice{overflow-wrap:anywhere}
+.writing-advice-link{display:inline-block;margin:10px 16px;color:var(--exam-accent);font-size:.85em}
+.writing-advice-missing{margin:6px 0 12px;font-size:.9em}
+.writing-advice{margin-top:24px;padding:26px;scroll-margin-top:16px;border:1px solid var(--exam-border);border-radius:10px;font-size:.85em;line-height:1.5;background:var(--exam-bg)}
+.writing-advice header{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:6px 16px;border-bottom:1px solid var(--exam-border);padding-bottom:16px}
+.writing-advice h3{margin:0;font-size:1.45em;line-height:1.2}
+.writing-advice header span{font-size:.88em;color:var(--exam-accent)}
+.writing-advice h4{font-size:1.13em;margin:24px 0 12px}
+.writing-advice p,.writing-advice dl,.writing-advice dd,.writing-advice ul,.writing-advice ol{margin:0}
+.writing-weaknesses,.writing-rewrite,.writing-practice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 32px}
+.writing-weakness{padding-left:16px;border-left:3px solid var(--exam-accent)}
+.writing-weakness dt,.writing-rewrite span,.writing-rewrite strong,.writing-vocabulary strong,.writing-vocabulary span{color:var(--exam-accent);font-weight:bold}
+.writing-advice q{white-space:pre-wrap;font-family:Georgia,'Times New Roman',serif;font-size:1.08em}
+.writing-weakness q{display:block;margin:4px 0}
+.writing-rewrite{border-top:1px solid var(--exam-border);padding:16px 0;row-gap:10px}
+.writing-rewrite span{display:block;font-size:.83em;margin-bottom:3px}
+.writing-rewrite p{grid-column:1/-1;font-size:.93em}
+.writing-rewrite strong{margin-right:6px}
+.writing-practice{border-top:1px solid var(--exam-border)}
+.writing-vocabulary{list-style:none;padding:0}
+.writing-vocabulary span{margin:0 5px}
+.writing-advice li+li{margin-top:9px}
+.writing-advice ol{padding-left:1.4em}
+.writing-advice ol li{padding-left:5px}
+.writing-advice li::marker{color:var(--exam-accent);font-weight:bold}
+.writing-overall-advice{margin-top:24px;background:var(--exam-soft);border-radius:8px;padding:20px 24px}
+.writing-overall-advice h4{margin-top:0}
+.writing-band-gap{margin-top:18px;border-top:1px solid var(--exam-border);padding-top:16px}
+.writing-band-gap span{color:var(--exam-accent)}
+@media(max-width:760px){
+ .writing-advice,.writing-overall-advice{padding:16px}
+ .writing-weaknesses,.writing-rewrite,.writing-practice{grid-template-columns:minmax(0,1fr)}
+ .writing-practice{gap:0}
+ .writing-advice-link{margin-left:0;display:block}
+}

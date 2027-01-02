@@ -5,7 +5,7 @@ export const dynamic = 'force-dynamic';
 export default async function Login({ searchParams }: { searchParams: Promise<{ next?: string; error?: string }> }) {
   const params = await searchParams;
   return <main className="login-shell"><section className="login-card">
-    <span className="eyebrow">IELTS MOCK TESTS</span>
+    <span className="eyebrow">IELTS General Training Mock Tests</span>
     <h1>Candidate login</h1>
     <p className="login-instruction">Enter the password to log in.</p>
     <form action="/api/login" method="post">

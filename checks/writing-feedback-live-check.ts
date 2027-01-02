@@ -4,7 +4,7 @@ import {readFile,writeFile} from 'node:fs/promises';
 import {parseEnv} from 'node:util';
 import {writingIds,wordCount} from '../lib/writing';
 import {validateExamples} from '../lib/examples';
-import {validEstimate} from '../lib/estimate';
+import {estimateTimeoutMs,validEstimate,writingEstimateModel} from '../lib/estimate';
 const base='http://127.0.0.1:18893';
 async function main(){
  const env=parseEnv(await readFile('.env','utf8'));
@@ -41,14 +41,19 @@ However, spending money on buses alone will not solve every problem. Some villag
 In conclusion, I would give public transport the larger share of the budget. The government should study local needs first and explain its plans clearly. Better services can reduce traffic and give more people a fair opportunity to travel.`};
  const started=Date.now(),created=await api('/api/c19-writing-1/estimate',{submitted:true,texts});assert.equal(created.status,202,'Live estimate creation');const {jobId}=await created.json();assert(/^[a-f0-9]{32}$/.test(jobId));
  console.log('Real dummy estimate started; candidate word counts:',wordCount(texts[1]),wordCount(texts[2]));
- let last='';
- while(Date.now()-started<360000){
+ let last='',deadline=started+estimateTimeoutMs;
+ while(Date.now()<deadline){
   await new Promise(r=>setTimeout(r,3000));const response=await api(`/api/c19-writing-1/estimate?job=${jobId}`);assert.equal(response.status,200);const job=await response.json();
   if(job.status!==last){console.log('Estimate status:',job.status);last=job.status;}
+  if(job.status==='queued')deadline=Date.now()+estimateTimeoutMs;
   assert(job.status!=='error','Real estimate job failed');
   if(job.status==='done'){
-   assert(validEstimate(job.result),'Invalid live result');for(const task of job.result.tasks)assert(task.wordCount===wordCount(texts[task.task as 1|2]),'Result word count mismatch');
-   const report={exampleWordCounts:counts,durationSeconds:Math.round((Date.now()-started)/1000),serviceElapsedSeconds:job.elapsedSeconds,bands:{overall:job.result.overall,task1:job.result.tasks[0].band,task2:job.result.tasks[1].band},dummyWordCounts:[wordCount(texts[1]),wordCount(texts[2])]};
+   const result:unknown=job.result;
+   assert(validEstimate(result),'Invalid live result');
+   for(const task of result.tasks)assert(task.wordCount===wordCount(texts[task.task]),'Result word count mismatch');
+   assert.equal(result.model,writingEstimateModel,'Unexpected live model');
+   assert(result.advice&&result.tasks.every(task=>task.advice),'Incomplete live advice');
+   const report={model:result.model,advice:true,exampleWordCounts:counts,durationSeconds:Math.round((Date.now()-started)/1000),serviceElapsedSeconds:job.elapsedSeconds,bands:{overall:result.overall,task1:result.tasks[0].band,task2:result.tasks[1].band},dummyWordCounts:[wordCount(texts[1]),wordCount(texts[2])]};
    await writeFile('.checks/live-results.json',JSON.stringify(report,null,2));console.log('PASS: real estimate',JSON.stringify(report));return;
   }
  }

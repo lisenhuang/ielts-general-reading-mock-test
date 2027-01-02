@@ -1,5 +1,5 @@
 import { privateTestIds, privateKey } from './private-tests';
-import { writingIds, writingKey, validWritingDraft, validWritingHistory } from './writing';
+import { writingIds, writingKey, cleanWritingHistory, validWritingDraft, validWritingHistory } from './writing';
 import { validDraft } from './c19';
 import { validReadingAttempt, localDate } from './records';
 import { validAnnotations } from './structured';
@@ -23,6 +23,9 @@ function attempt(v:unknown, writing:boolean):boolean {
   return object(v) && fields(v,writing ? ['id','date','durationSeconds','texts','task1Words','task2Words','annotations','estimate'] : ['id','date','durationSeconds','score','answers','wrong','mode','revealed','annotations']) &&
     annotations(v,writing) && (writing ? validWritingHistory([v]) && fields(v.texts,['1','2']) : validReadingAttempt(v) && (v.revealed === undefined || typeof v.revealed === 'boolean'));
 }
+function cleanValue(spec:Spec,value:unknown) {
+  return spec.writing && spec.kind==='history' ? cleanWritingHistory(value) : value;
+}
 function validValue(s:Spec,v:unknown):boolean {
   if(s.kind==='ratio')return typeof v==='number' && Number.isFinite(v) && v>=30 && v<=70;
   if(s.kind==='settings'||s.kind==='display') {
@@ -35,11 +38,14 @@ function validValue(s:Spec,v:unknown):boolean {
 }
 export function validateDataFile(v:unknown):DataFile {
   if(!fields(v,['version','exportedAt','data']) || !object(v) || v.version!==1 || typeof v.exportedAt!=='string' || !Number.isFinite(Date.parse(v.exportedAt)) || !object(v.data))throw new Error('Invalid data file or unsupported version. No data was changed.');
+  const data:Record<string,unknown>={};
   for(const [key,value] of Object.entries(v.data)) {
     const spec=specs.get(key);
-    if(!spec || !validValue(spec,value))throw new Error('The file contains an unknown key or invalid saved data. No data was changed.');
+    const cleaned=spec && cleanValue(spec,value);
+    if(!spec || !validValue(spec,cleaned))throw new Error('The file contains an unknown key or invalid saved data. No data was changed.');
+    data[key]=cleaned;
   }
-  return v as DataFile;
+  return {version:1,exportedAt:v.exportedAt,data};
 }
 export function parseDataFile(text:string) {
   let value:unknown;
@@ -57,7 +63,7 @@ export function collectData(storage:Store, now=new Date()):DataFile {
 export const exportFilename = (now=new Date()) => `ielts-mock-data-${localDate(now.toISOString())}.json`;
 export type Counts = Record<'Reading attempts'|'Writing attempts'|'Drafts and backups'|'Settings'|'Result copies',{added:number;skipped:number}>;
 export function planImport(storage:Store,file:DataFile,mode:'merge'|'replace') {
-  validateDataFile(file);
+  file=validateDataFile(file);
   const counts:Counts={'Reading attempts':{added:0,skipped:0},'Writing attempts':{added:0,skipped:0},'Drafts and backups':{added:0,skipped:0},Settings:{added:0,skipped:0},'Result copies':{added:0,skipped:0}};
   const writes=new Map<string,string|null>();
   if(mode==='replace')for(const {key} of dataKeys)if(storage.getItem(key)!==null)writes.set(key,null);
@@ -67,7 +73,7 @@ export function planImport(storage:Store,file:DataFile,mode:'merge'|'replace') {
     if(s.kind==='history') {
       let existing: {id:string}[]=[];
       if(mode==='merge' && raw!==null) {
-        try {const parsed:unknown=JSON.parse(raw);if(!validValue(s,parsed))throw new Error();existing=parsed as {id:string}[];} catch {throw new Error('Existing history is unreadable. No data was changed.');}
+        try {const parsed=cleanValue(s,JSON.parse(raw));if(!validValue(s,parsed))throw new Error();existing=parsed as {id:string}[];} catch {throw new Error('Existing history is unreadable. No data was changed.');}
       }
       const ids=new Set(existing.map(a=>a.id));
       const incoming=value as {id:string}[],added=incoming.filter(a=>!ids.has(a.id));

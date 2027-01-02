@@ -24,7 +24,7 @@ export default function Records() {
       setDeleting(null); setError(''); refresh();
     } catch { setError('This record could not be deleted. Browser storage may be unavailable or full. Please try again.'); }
   }
-  return <div className="site-shell records-shell"><header className="site-header"><a className="brand" href="/">IELTS Mock Tests</a><nav className="library-header-actions"><a className="secondary" href="/">Test library</a><form action="/api/logout" method="post"><button>Log out</button></form></nav></header><main className="main-content records-main"><h1>Records</h1><p className="muted">All your Reading and Writing attempts saved in this browser.</p>
+  return <div className="site-shell records-shell"><header className="site-header"><a className="brand" href="/">IELTS General Training Mock Tests</a><nav className="library-header-actions"><a className="secondary" href="/">Test library</a><form action="/api/logout" method="post"><button>Log out</button></form></nav></header><main className="main-content records-main"><h1>Records</h1><p className="muted">All your Reading and Writing attempts saved in this browser.</p>
     <DataTransfer onImport={refresh}/>
     {error && <p role="alert">{error}</p>}
     {!ready ? <p role="status">Loading records…</p> : <><nav className="records-filters" aria-label="Filter records">{(['All','Reading','Writing'] as const).map(value => <button key={value} aria-pressed={filter===value} onClick={()=>setFilter(value)}>{value} ({filterRecords(items,value).length})</button>)}</nav>

@@ -9,11 +9,11 @@ import {validateExamples,projectExamples} from '../lib/examples';
 import {writingExamples} from '../lib/writing-examples';
 import {writingEstimate} from '../lib/writing-estimate';
 import {saveWritingEstimate} from '../lib/writing-estimate-storage';
-import {validWritingHistory,writingKey} from '../lib/writing';
+import {readWritingHistory,validWritingHistory,writingKey} from '../lib/writing';
 import {collectData,importData,parseDataFile} from '../lib/data-transfer';
 import {buildRecords,recordChip} from '../lib/records';
 import {proxy} from '../proxy';
-import {syntheticExamples,syntheticEstimate,syntheticAttempt} from './writing-feedback-fixture';
+import {syntheticExamples,syntheticEstimate,syntheticAttempt,syntheticAdvisedEstimate} from './writing-feedback-fixture';
 
 test('estimate calibration, half-up rounding and strict nested validation',()=>{
  for(const [n,want] of [[6.24,6],[6.25,6.5],[6.74,6.5],[6.75,7],[-2,0],[12,9]])assert.equal(roundBand(n),want);
@@ -69,7 +69,27 @@ test('estimate handler validates, rate limits and validates upstream results wit
   assert.equal((await writingEstimate(get('bad'),'c19-writing-1',stub)).status,400);
   assert.equal((await writingEstimate(get('b'.repeat(32)),'c19-writing-1',stub)).status,404);
   assert.equal((await writingEstimate(get(),'c18-writing-1',stub)).status,404);
+  // Pending polls keep the session binding alive through a queue longer than one hour.
+  const now=Date.now;
+  const started=now();
+  try{
+   for(const [status,minutes] of [['queued',55],['running',65],['done',78]] as const){
+    Date.now=()=>started+minutes*60000;
+    const job={status,elapsedSeconds:minutes*60,...(status==='done'?{result:syntheticAdvisedEstimate()}:{})};
+    const poll=await writingEstimate(get(),'c19-writing-1',async()=>Response.json(job));
+    assert.equal(poll.status,200);assert.deepEqual(await poll.json(),job);
+   }
+  }finally{Date.now=now;}
   let r=await writingEstimate(get(),'c19-writing-1',async()=>Response.json({status:'done',elapsedSeconds:12,result:{...syntheticEstimate(),overall:9},extra:'hidden'}));assert.equal(r.status,200);assert.equal((await r.json()).result.overall,6.5);
+  const advised=syntheticAdvisedEstimate();
+  r=await writingEstimate(get(),'c19-writing-1',async()=>Response.json({status:'done',elapsedSeconds:8,result:advised}));
+  assert.deepEqual((await r.json()).result,advised);
+  r=await writingEstimate(get(),'c19-writing-1',async()=>Response.json({status:'done',elapsedSeconds:8,result:{...advised,advice:{priorities:42},tasks:[{...advised.tasks[0],advice:[]},advised.tasks[1]]}}));
+  assert.equal(r.status,200);
+  const partial=(await r.json()).result;
+  assert.equal(partial.advice,undefined);
+  assert.deepEqual(partial.tasks[0],syntheticAttempt().estimate!.tasks[0]);
+  assert.deepEqual(partial.tasks[1],advised.tasks[1]);
   for(const data of [{status:'done',elapsedSeconds:2,result:{}},{status:'bad',elapsedSeconds:2},{status:'running',elapsedSeconds:-1}])assert.equal((await writingEstimate(get(),'c19-writing-1',async()=>Response.json(data))).status,502);
   r=await writingEstimate(req(undefined,true,'unreachable-check'),'c19-writing-1',async()=>{throw new Error('private upstream details');});assert.equal(r.status,502);assert.deepEqual(await r.json(),{error:'Band estimation is unavailable. Please try again later.'});
  }finally{for(const k of Object.keys(process.env))if(!(k in env))delete process.env[k];Object.assign(process.env,env);}
@@ -85,4 +105,88 @@ test('estimate save preserves current annotations/other attempts, export/import 
  const bad=structuredClone(a);bad.estimate!.tasks[0].wordCount++;assert.equal(validWritingHistory([bad]),false);
  const file=parseDataFile(JSON.stringify(collectData(storage))),target=new Memory();importData(target,file,'merge');assert.deepEqual(collectData(target).data,file.data);
  assert.match(recordChip(buildRecords({[key]:[a]})[0]),/· Estimated Band 6\.5$/);
+});
+
+test('advice has bounded, distinct suggestions and verbatim evidence in the right task',()=>{
+ const {texts,estimate:legacy}=syntheticAttempt(),full=syntheticAdvisedEstimate();
+ assert(validEstimate(full));
+ assert.deepEqual(normalizedEstimate(full,texts),full);
+ for(const mutate of [
+  (a:any)=>a.weaknesses.coherence=null,(a:any)=>delete a.weaknesses.task,
+  (a:any)=>a.weaknesses.lexical.issue=' ',(a:any)=>a.weaknesses.grammar.quote='x'.repeat(121),
+  (a:any)=>a.rewrites.pop(),(a:any)=>a.rewrites.push(...a.rewrites),
+  (a:any)=>a.rewrites[1].why=false,(a:any)=>a.rewrites[1].improved=a.rewrites[1].original,
+  (a:any)=>a.vocabulary[0].original=42,(a:any)=>a.vocabulary[0].improved='x'.repeat(101),
+  (a:any)=>a.vocabulary[0].extra=true,(a:any)=>a.structure='x'.repeat(501),
+  (a:any)=>a.nextSteps=['One','One'],(a:any)=>a.nextSteps[0]='x'.repeat(261)
+ ]){
+  const bad=structuredClone(full);mutate(bad.tasks[0].advice);
+  assert(!validEstimate(bad));
+  const result=normalizedEstimate(bad,texts);
+  assert.deepEqual(result.tasks[0],legacy!.tasks[0]);
+  assert.deepEqual(result.tasks[1],full.tasks[1]);assert.deepEqual(result.advice,full.advice);
+ }
+ for(const change of [null,{}, {priorities:['A','B'],band7Gap:'Gap'}, {...full.advice,band7Gap:'x'.repeat(501)}, {...full.advice,unexpected:true}]){
+  const bad={...full,advice:change};
+  assert(!validEstimate(bad));
+  const clean=normalizedEstimate(bad,texts);
+  assert.equal(clean.advice,undefined);assert.deepEqual(clean.tasks,full.tasks);
+ }
+ for(const field of ['weaknesses','rewrites','vocabulary'] as const){
+  const bad=structuredClone(full),advice=bad.tasks[0].advice!;
+  if(field==='weaknesses')advice.weaknesses.task.quote=full.tasks[1].advice!.weaknesses.task.quote;
+  else advice[field][0].original=full.tasks[1].advice![field][0].original;
+  assert.deepEqual(normalizedEstimate(bad,texts).tasks[0],legacy!.tasks[0]);
+ }
+});
+
+test('re-estimation replaces advice and both models survive export/import, History and Records',()=>{
+ const id='c19-writing-1',key=writingKey(id,'history'),a=syntheticAttempt();
+ const storage=new Memory(),full=syntheticAdvisedEstimate();
+ assert.equal(full.model,'gpt-6.3-astra');
+ const old={...a,id:'old',estimate:{...a.estimate!,model:'gpt-6-astra' as const}};
+ const oldWithAdvice={...a,id:'old-advised',estimate:{...full,model:'gpt-6-astra' as const}};
+ storage.setItem(key,JSON.stringify([a,old,oldWithAdvice]));
+ assert.deepEqual(normalizedEstimate(old.estimate,old.texts),old.estimate);
+ assert.equal(old.estimate.advice,undefined);assert(old.estimate.tasks.every(t=>!t.advice));
+ assert.deepEqual(normalizedEstimate(oldWithAdvice.estimate,oldWithAdvice.texts),oldWithAdvice.estimate);
+ assert.deepEqual(saveWritingEstimate(storage,id,a.id,full).estimate,full);
+ const fresh=structuredClone(full);
+ fresh.advice!.band7Gap='Show how a shared drill reduces waste and state when you need the mixer.';
+ fresh.tasks[1].advice!.nextSteps=['Explain what happens if a tool breaks.','Draft a safety checklist for borrowers.'];
+ saveWritingEstimate(storage,id,a.id,fresh);
+ for(const mode of ['merge','replace'] as const){
+  const target=new Memory();
+  importData(target,parseDataFile(JSON.stringify(collectData(storage))),mode);
+  const saved=JSON.parse(target.getItem(key)!);
+  const expected=[{...a,estimate:fresh},old,oldWithAdvice];
+  assert(validWritingHistory(saved));assert.deepEqual(saved,expected);
+  assert.deepEqual(readWritingHistory(saved,'display'),expected);
+  const records=buildRecords({[key]:saved});
+  assert.deepEqual(records.map(r=>r.attempt),expected);
+  for(const record of records)assert.match(recordChip(record),/· Estimated Band 6\.5$/);
+ }
+ // A new band-only result must never inherit an older assessment's advice.
+ assert.deepEqual(saveWritingEstimate(storage,id,a.id,a.estimate!),a);
+});
+
+test('malformed local and imported advice leaves the saved band and unrelated feedback intact',()=>{
+ const key=writingKey('c19-writing-1','history'),a=syntheticAttempt(),full=syntheticAdvisedEstimate(),damaged=structuredClone(full);
+ damaged.tasks[0].advice!.rewrites[0].original='Not part of this letter.';
+ damaged.advice!.priorities.pop();
+ const history=[{...a,estimate:damaged}],raw=JSON.stringify(history),storage=new Memory();
+ storage.setItem(key,raw);
+ const expected={...a,estimate:{...a.estimate!,tasks:[a.estimate!.tasks[0],full.tasks[1]]}};
+ assert.deepEqual(readWritingHistory(history,'display'),[expected]);
+ assert.deepEqual(readWritingHistory(history,'merge'),[expected]);
+ assert.deepEqual(buildRecords({[key]:history})[0].attempt,expected);
+ assert.deepEqual(collectData(storage).data[key],[expected]);
+ assert.equal(storage.getItem(key),raw);assert.equal(JSON.stringify(history),raw);
+ const imported=parseDataFile(JSON.stringify({version:1,exportedAt:a.date,data:{[key]:history}}));
+ assert.deepEqual(imported.data[key],[expected]);
+ const target=new Memory();importData(target,imported,'merge');assert.deepEqual(JSON.parse(target.getItem(key)!),[expected]);
+ damaged.overall=9;
+ assert.deepEqual(readWritingHistory(history,'display'),[]);
+ assert.throws(()=>readWritingHistory(history,'merge'));
+ assert.throws(()=>parseDataFile(JSON.stringify({version:1,exportedAt:a.date,data:{[key]:history}})));
 });

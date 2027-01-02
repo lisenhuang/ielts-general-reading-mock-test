@@ -1,4 +1,4 @@
-import {validEstimate,type WritingEstimate} from './estimate';
+import {cleanEstimateAdvice,validEstimate,type WritingEstimate} from './estimate';
 import { copyAnnotations, validAnnotations, type Annotation } from './structured';
 export const writingTests = Object.fromEntries([19, 18].flatMap(book => [1, 2, 3, 4].map(testNumber => {
   const id = `c${book}-writing-${testNumber}`;
@@ -25,8 +25,21 @@ const texts = (v:unknown):v is WritingDraft['texts'] => obj(v) && str(v[1]) && s
 export function validWritingDraft(v:unknown):v is WritingDraft {
   return obj(v) && str(v.id) && !!v.id && typeof v.startedAt === 'number' && Number.isFinite(v.startedAt) && v.startedAt > 0 && typeof v.deadline === 'number' && Number.isFinite(v.deadline) && v.deadline > v.startedAt && v.deadline-v.startedAt <= 3600000 && (v.currentTask===1 || v.currentTask===2) && texts(v.texts) && validAnnotations(v.annotations, true);
 }
+// Keep unreadable entries intact for the caller's usual validation/recovery policy.
+export function cleanWritingHistory(v:unknown):unknown {
+  if(!Array.isArray(v))return v;
+  return v.map(a=>obj(a) && a.estimate!==undefined && texts(a.texts)
+    ? {...a,estimate:cleanEstimateAdvice(a.estimate,a.texts)} : a);
+}
 export function validWritingHistory(v:unknown):v is WritingAttempt[] {
   return Array.isArray(v) && v.every(a=>obj(a) && (a.estimate===undefined || (validEstimate(a.estimate) && a.estimate.tasks[0].wordCount===a.task1Words && a.estimate.tasks[1].wordCount===a.task2Words)) && str(a.id) && !!a.id && str(a.date) && Number.isFinite(Date.parse(a.date)) && Number.isInteger(a.durationSeconds) && Number(a.durationSeconds)>=0 && Number(a.durationSeconds)<=3600 && (a.annotations === undefined || validAnnotations(a.annotations, true)) && texts(a.texts) && a.task1Words===wordCount(a.texts[1]) && a.task2Words===wordCount(a.texts[2])) && new Set(v.map(a=>a.id)).size===v.length;
+}
+// Display can skip an unreadable entry, but never drop one while merging new work.
+export function readWritingHistory(value:unknown,mode:'display'|'merge'):WritingAttempt[] {
+  const history=cleanWritingHistory(value);
+  if(mode==='display' && Array.isArray(history))return history.filter((a):a is WritingAttempt=>validWritingHistory([a]));
+  if(!validWritingHistory(history))throw new Error('History could not be read');
+  return history;
 }
 export function writingAttempt(d:WritingDraft, now=Date.now()):WritingAttempt {
   return {annotations:copyAnnotations(d.annotations),id:d.id,date:new Date(Math.min(now,d.deadline)).toISOString(),durationSeconds:Math.max(0,Math.min(3600,Math.floor((Math.min(now,d.deadline)-d.startedAt)/1000))),task1Words:wordCount(d.texts[1]),task2Words:wordCount(d.texts[2]),texts:{...d.texts}};

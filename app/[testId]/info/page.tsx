@@ -21,7 +21,7 @@ export default async function PracticeInformation({ params }: { params: Promise<
           <li>{writing ? 'Complete both tasks. Allow about 20 minutes for Task 1 and 40 minutes for Task 2. A live word count helps you check the 150-word and 250-word minimums.' : 'Read all three sections and answer all 40 questions. Follow each question’s word limit. Use the question navigator and mark questions for review before submitting.'}</li>
           <li>Select text in the {writing ? 'prompt' : 'passage or questions'} to add highlights and notes. These are saved with your progress.</li>
           <li>Your {writing ? 'writing' : 'answers'} and progress autosave in this browser. Use <strong>Resume</strong> in the library to continue an unfinished attempt with its original timer.</li>
-          <li>{writing ? 'Submitted writing is saved in History with your responses and word counts. No model answers or scores are provided.' : 'After submission, review shows your answers in green for correct and red for incorrect. Correct answers appear only inside Explanation. Use Show in passage to locate supporting evidence.'}</li>
+          <li>{writing ? 'When you submit, AI estimates your band and suggests improvements using your writing. This feedback is unofficial. Your responses, word counts and feedback are saved in History in this browser.' : 'After submission, review shows your answers in green for correct and red for incorrect. Correct answers appear only inside Explanation. Use Show in passage to locate supporting evidence.'}</li>
         </ul>
       </section>
       <div className="practice-info-start">

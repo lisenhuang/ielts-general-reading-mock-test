@@ -2,7 +2,7 @@ import { validAnnotations } from './structured';
 import { readingBand } from './band';
 import type { C19Attempt } from './c19';
 import { privateTestIds, privateTests, privateKey } from './private-tests';
-import { writingIds, writingTests, writingKey, validWritingHistory, type WritingAttempt } from './writing';
+import { writingIds, writingTests, writingKey, cleanWritingHistory, validWritingHistory, type WritingAttempt } from './writing';
 
 export type RecordFilter = 'All' | 'Reading' | 'Writing';
 export type RecordItem = { testId: string; title: string; historyKey: string; resultKey?: string } & (
@@ -20,7 +20,8 @@ export function validReadingAttempt(value: unknown): value is C19Attempt {
 export function buildRecords(histories: Record<string, unknown>): RecordItem[] {
   const items: RecordItem[] = [];
   for (const source of recordSources) {
-    const entries = histories[source.historyKey];
+    const saved = histories[source.historyKey];
+    const entries = source.skill==='Writing' ? cleanWritingHistory(saved) : saved;
     if (!Array.isArray(entries)) continue;
     const seen = new Set<string>();
     for (const entry of entries) {
